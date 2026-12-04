@@ -5,6 +5,7 @@ from qgis.PyQt.QtGui import QCursor, QPixmap
 from .utils import QgsMapUtils
 from .constants import UI_SMALL_CURSOR_PATH
 
+
 class SelectTool(QgsMapToolIdentify):
     """Obsługa wybrania zdjęcia z mapy projektu (wybór punktu)"""
 
@@ -17,9 +18,7 @@ class SelectTool(QgsMapToolIdentify):
 
         small_image = plugin_dir + UI_SMALL_CURSOR_PATH
 
-        self.cursor = QCursor(
-            QPixmap(small_image)
-        )
+        self.cursor = QCursor(QPixmap(small_image))
 
     def activate(self):
         self.canvas.setCursor(self.cursor)
@@ -30,8 +29,11 @@ class SelectTool(QgsMapToolIdentify):
             pp.x(), pp.y(), [self.query_layer], self.TopDownAll
         )
         if len(found_features) > 0:
-
             feature = found_features[0].mFeature
             # Zoom To Feature
-            QgsMapUtils.zoomToFeature(self.canvas, self.query_layer, feature.id())
-            self.parent.createNewViewer(features_id=feature.id(), layer=self.query_layer)
+            QgsMapUtils.zoomToFeature(
+                self.canvas, self.query_layer, feature.id()
+            )
+            self.parent.createNewViewer(
+                features_id=feature.id(), layer=self.query_layer
+            )

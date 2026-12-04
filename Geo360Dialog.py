@@ -56,12 +56,18 @@ from .geom.transformgeom import TransformGeometry
 from .gui.ui_orbitalDialog import UiOrbitalDialog
 from .modules.viewer_widget import ViewerWidget
 from .modules.viewer_animation import ViewerAnimation
-from .utils import MessageUtils, QgsMapUtils, QtCompat, OpenGLUtils, TranslationUtils
+from .utils import (
+    MessageUtils,
+    QgsMapUtils,
+    QtCompat,
+    OpenGLUtils,
+    TranslationUtils,
+)
 
-from . import PLUGIN_NAME as plugin_name
 
 class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
     """Geo360 Dialog Class"""
+
     _x = 0.0
     _y = 0.0
     _id = -1
@@ -70,12 +76,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
     is_window_full_screen = False
 
     def __init__(
-        self, 
-        iface, 
-        features_id=None, 
-        layer=None, 
-        name_layer="", 
-        parent=None
+        self, iface, features_id=None, layer=None, name_layer="", parent=None
     ):
 
         QDockWidget.__init__(self)
@@ -92,7 +93,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         self.layer = layer
         self.use_layer = name_layer
         self.parent = parent
-        
+
         self.plugin_path = os.path.dirname(os.path.realpath(__file__))
         self.canvas = self.iface.mapCanvas()
 
@@ -105,7 +106,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         self.new_bering = None
 
         # dane zdjecia
-        self.data_wykonania = "" 
+        self.data_wykonania = ""
         self.nr_drogi = ""
         self.nazwa_ulicy = "NULL"
         self.numer_odcinka = ""
@@ -114,7 +115,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         # opcja FullScreen
         self.is_window_full_screen = False
         self.normal_window_state = None
-        
+
         # elementy rysowania obserwatora na mapie (podgląd kierunku)
         self.actual_point_dx = None
         self.actual_point_sx = None
@@ -131,26 +132,33 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             self.iface.mapCanvas(), QgsWkbTypes.GeometryType.PointGeometry
         )
 
-        self.selected_features = QgsMapUtils.getToFeature(self.layer, self.features_id)
+        self.selected_features = QgsMapUtils.getToFeature(
+            self.layer, self.features_id
+        )
 
-        # otrzymanie ściezki do zdjęcia z warstwy  
+        # otrzymanie ściezki do zdjęcia z warstwy
         self.is_current_image_exists = False
-        self.current_image, self.is_current_image_exists = self.getImagePathFromLayer()
+        self.current_image, self.is_current_image_exists = (
+            self.getImagePathFromLayer()
+        )
 
         if self.is_current_image_exists is False:
             MessageUtils.pushLogInfo(
-                TranslationUtils.tr("No JPG file associated with the selected point was found.")
+                TranslationUtils.tr(
+                    "No JPG file associated with the selected point was found."
+                )
             )
 
         self.copyInfoAboutFile()
 
-        # dodanie okna Street View (okna ze zdjeciem) do Layout'u ui_orbitalDialog'u
+        # dodanie okna Street View (okna ze
+        # zdjeciem) do Layout'u ui_orbitalDialog'u
         self.updateViewer()
-        
+
         # ustawienie RubberBand
         self.resetQgsRubberBand()
         self.setPosition()
-    
+
     def __del__(self):
         """dekonstruktor, uruchamia się przy zamknięciu okna"""
         self.resetQgsRubberBand()
@@ -162,13 +170,17 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         self.use_layer = name_layer
         self.layer = layer
         self.features_id = features_id
-        self.selected_features = QgsMapUtils.getToFeature(self.layer, self.features_id)
+        self.selected_features = QgsMapUtils.getToFeature(
+            self.layer, self.features_id
+        )
 
         # resetowanie RubberBand
         self.resetQgsRubberBand()
 
         # otrzymanie ściezki do zdjęcia i zaczytanie nowych danych
-        self.current_image, self.is_current_image_exists = self.getImagePathFromLayer()
+        self.current_image, self.is_current_image_exists = (
+            self.getImagePathFromLayer()
+        )
         self.copyInfoAboutFile()
 
         # ustawienie RubberBand jeśli ma się co wyświetlać
@@ -176,17 +188,23 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             self.setPosition()
 
         self.updateViewer()
-        
 
     def updateViewer(self):
-        """ Funkcja odpowiadająca za załadowanie lub aktualizację okna Street View (okna ze zdjęciem) """
+        """Funkcja odpowiadająca za załadowanie lub
+        aktualizację okna Street View (okna ze zdjęciem)"""
 
         # nazwa zdjęcia w nagłówku okna
-        self.setViewerSubtitle(basename(self.current_image) if self.is_current_image_exists else "")
+        self.setViewerSubtitle(
+            basename(self.current_image)
+            if self.is_current_image_exists
+            else ""
+        )
 
-        azymut = self.selected_features.attribute(GPKP_COLUMNS_DICT['direction'])
+        azymut = self.selected_features.attribute(
+            GPKP_COLUMNS_DICT["direction"]
+        )
 
-        if self.gl_widget is not None: 
+        if self.gl_widget is not None:
             # Wgranie do widgetu danych dla dymka
             self.gl_widget.setDataAboutPhoto(
                 self.current_image,
@@ -200,7 +218,8 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             self.gl_widget.updateViewerWidget(azymut)
 
         else:
-            # Utworzenie widgetu wraz ze wszystkimi danymi potrzebnymi do poprawnego wyswietlenia
+            # Utworzenie widgetu wraz ze wszystkimi
+            # danymi potrzebnymi do poprawnego wyswietlenia
             format = OpenGLUtils.setDefaultQSurfaceFormat()
             QSurfaceFormat.setDefaultFormat(format)
             self.gl_widget = ViewerWidget(
@@ -219,41 +238,62 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             self.ViewerLayout.addWidget(self.gl_widget, 1, 0)
 
         MessageUtils.pushLogInfo(TranslationUtils.tr("OpenGL widget updated."))
-                
 
     def copyInfoAboutFile(self):
-        """ 
+        """
         Pobieranie danych o zdjęciu z warstwy do zmiennych klasy.
-                
+
         """
 
-        MessageUtils.pushLogInfo(TranslationUtils.tr("Loading point data from layer..."))
+        MessageUtils.pushLogInfo(
+            TranslationUtils.tr("Loading point data from layer...")
+        )
 
         # Copy image in local folder
         a = self.current_image
         name_img = basename(a)
-        
+
         # zebranie danych potrzebnych do wyświetlenia informacji o zdjęciu
-        self.data_wykonania = "" 
+        self.data_wykonania = ""
         self.nr_drogi = ""
         self.nazwa_ulicy = "NULL"
         self.numer_odcinka = ""
         self.kilometraz = ""
         iso_fmt = QtCompat.dateFormatISODate(Qt)
         for feature in self.layer.getFeatures():
-            if feature.attribute(GPKP_COLUMNS_DICT["filename"]) == name_img.replace(".jpg", ""):
+            if feature.attribute(
+                GPKP_COLUMNS_DICT["filename"]
+            ) == name_img.replace(".jpg", ""):
                 date_time = feature.attribute(GPKP_COLUMNS_DICT["timestamp"])
-                self.data_wykonania = str(date_time.toString(iso_fmt)).replace("T", " ").replace("Z", "")
-                self.nr_drogi = str(feature.attribute(GPKP_COLUMNS_DICT["roadname"]))
-                self.nazwa_ulicy = str(feature.attribute(GPKP_COLUMNS_DICT["streetname"]))
-                self.numer_odcinka = str(feature.attribute(GPKP_COLUMNS_DICT["sectionname"]))
-                self.kilometraz = str(feature.attribute(GPKP_COLUMNS_DICT["locationmarker"]))
+                self.data_wykonania = (
+                    str(date_time.toString(iso_fmt))
+                    .replace("T", " ")
+                    .replace("Z", "")
+                )
+                self.nr_drogi = str(
+                    feature.attribute(GPKP_COLUMNS_DICT["roadname"])
+                )
+                self.nazwa_ulicy = str(
+                    feature.attribute(GPKP_COLUMNS_DICT["streetname"])
+                )
+                self.numer_odcinka = str(
+                    feature.attribute(GPKP_COLUMNS_DICT["sectionname"])
+                )
+                self.kilometraz = str(
+                    feature.attribute(GPKP_COLUMNS_DICT["locationmarker"])
+                )
         if self.nazwa_ulicy == "NULL":
             MessageUtils.pushLogInfo(
-                TranslationUtils.tr("Loading point data from layer... Incomplete data.")
+                TranslationUtils.tr(
+                    "Loading point data from layer... Incomplete data."
+                )
             )
         else:
-            MessageUtils.pushLogInfo(TranslationUtils.tr("Loading point data from layer... Success."))
+            MessageUtils.pushLogInfo(
+                TranslationUtils.tr(
+                    "Loading point data from layer... Success."
+                )
+            )
 
     def getPointsToHotspot(self):
         """Wybranie z warstwy hotspotów na podstawie utworzonego buforu"""
@@ -268,7 +308,8 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             x_punktu = geom.asPoint().x()
             y_punktu = geom.asPoint().y()
 
-        # przeliczenie do układu EPSG:3857, (EPSG:2180 nie działa najlepiej poza Polską)
+        # przeliczenie do układu EPSG:3857,
+        # (EPSG:2180 nie działa najlepiej poza Polską)
         selected_feature_3857 = processing.run(
             "native:reprojectlayer",
             {
@@ -276,7 +317,11 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
                     self.layer.name(),
                     selectedFeaturesOnly=True,
                     featureLimit=-1,
-                    geometryCheck=QgsFeatureRequest.InvalidGeometryCheck.GeometryAbortOnInvalid,
+                    geometryCheck=(
+                        QgsFeatureRequest
+                        .InvalidGeometryCheck
+                        .GeometryAbortOnInvalid
+                    ),
                 ),
                 "TARGET_CRS": QgsCoordinateReferenceSystem(CRS_EPSG_3857),
                 "OUTPUT": "TEMPORARY_OUTPUT",
@@ -291,27 +336,28 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
 
         # stworzenie bufora o promieniu max_distance metrów
         bufor_3857 = processing.run(
-            "native:buffer", {
-                'INPUT': list(selected_feature_3857.values())[0],
-                'DISTANCE': buffer_distance,
-                'SEGMENTS': 5,
-                'END_CAP_STYLE': 0,
-                'JOIN_STYLE': 0,
-                'MITER_LIMIT': 2,
-                'DISSOLVE': False,
-                'OUTPUT': 'TEMPORARY_OUTPUT'
-            }
+            "native:buffer",
+            {
+                "INPUT": list(selected_feature_3857.values())[0],
+                "DISTANCE": buffer_distance,
+                "SEGMENTS": 5,
+                "END_CAP_STYLE": 0,
+                "JOIN_STYLE": 0,
+                "MITER_LIMIT": 2,
+                "DISSOLVE": False,
+                "OUTPUT": "TEMPORARY_OUTPUT",
+            },
         )
 
         # wybranie z wartwy punktów, które znajdują się w buforze
         processing.run(
             "native:selectbylocation",
             {
-                'INPUT': self.layer.name(),
-                'PREDICATE': 0,
-                'INTERSECT': list(bufor_3857.values())[0],
-                'METHOD': 0
-            }
+                "INPUT": self.layer.name(),
+                "PREDICATE": 0,
+                "INTERSECT": list(bufor_3857.values())[0],
+                "METHOD": 0,
+            },
         )
 
         # przygotowanie listy atrybutów z hotspotami do wyświetlenia
@@ -323,8 +369,9 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
 
             azymut = feat.attribute(GPKP_COLUMNS_DICT["direction"])
             index_feature = feat.id()
-            
-            # obliczenie azymutu na podstawie, którego będziemy identyfikować czy punkt jest aktualnie wyświetlanym zdjęciem
+
+            # obliczenie azymutu na podstawie, którego będziemy
+            # identyfikować czy punkt jest aktualnie wyświetlanym zdjęciem
             centr = QgsPointXY(float(x), float(y))
             pkt = QgsPointXY(float(x_punktu), float(y_punktu))
             azymut_obliczony = pkt.azimuth(centr)
@@ -332,29 +379,33 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             # obliczenie dystansu pomiędzy zdjeciem a punktami w buforze
             distance = self.distanceFunction(y_punktu, y, x_punktu, x)
 
-            # odrzuć Hot Spoty, które są za daleko. 
+            # odrzuć Hot Spoty, które są za daleko.
             if distance > MAX_HOTSPOT_DISTANCE:
                 continue
 
             # dodanie parametrów do listy
-            list_of_attribute_list.append({
-                    'x': x,
-                    'y': y,
-                    'azymut': azymut*(math.pi/180),
-                    'fid': index_feature,
-                    'azymut_obliczony': azymut_obliczony*(math.pi/180),
-                    'distance': distance,
-                })
-            
-        # usunięcie zaznaczenia selekcji
-        self.layer.removeSelection() 
+            list_of_attribute_list.append(
+                {
+                    "x": x,
+                    "y": y,
+                    "azymut": azymut * (math.pi / 180),
+                    "fid": index_feature,
+                    "azymut_obliczony": azymut_obliczony * (math.pi / 180),
+                    "distance": distance,
+                }
+            )
 
-        # przesłanie do Widgetu parametrów potrzebnych do wyświetlenia hotspotów
-        if self.gl_widget is not None: 
+        # usunięcie zaznaczenia selekcji
+        self.layer.removeSelection()
+
+        # przesłanie do Widgetu parametrów potrzebnych
+        # do wyświetlenia hotspotów
+        if self.gl_widget is not None:
             # Wczytanie danych dla dymka
             self.gl_widget.setHotSpots(coordinates=list_of_attribute_list)
 
-        # przypisanie do zmiennej "self.old_bering" azumtu poprzedniego punktu z hotspot'a
+        # przypisanie do zmiennej "self.old_bering"
+        # azumtu poprzedniego punktu z hotspot'a
         self.old_bering = self.new_bering
 
     def getImagePathFromLayer(self):
@@ -362,16 +413,19 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         Funkcja pobiera ścieżkę do pliku z wybranej warstwy QGIS
 
         Returns:
-            (str, boolean): Zwraca nazwę pliku z warstwy oraz informację, czy plik istnieje  
+            (str, boolean): Zwraca nazwę pliku z
+            warstwy oraz informację, czy plik istnieje
         """
         try:
             self.new_bering = self.selected_features.attribute(COLUMN_YAW)
         except KeyError:
             MessageUtils.pushLogCritical(
-                TranslationUtils.tr("Attribute not found: {name}").format(name=COLUMN_YAW)
+                TranslationUtils.tr("Attribute not found: {name}").format(
+                    name=COLUMN_YAW
+                )
             )
             return "", False
-        
+
         try:
             path = QgsMapUtils.getAttributeFromFeature(
                 self.selected_features,
@@ -382,7 +436,9 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
                 path = os.path.normpath(os.path.join(path_project, path))
         except KeyError:
             MessageUtils.pushLogCritical(
-                TranslationUtils.tr("Attribute not found: {name}").format(name=COLUMN_NAME)
+                TranslationUtils.tr("Attribute not found: {name}").format(
+                    name=COLUMN_NAME
+                )
             )
             return "", False
         except Exception:
@@ -393,7 +449,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
 
         path_exists = os.path.exists(path)
         return path, path_exists
-        
+
     def distanceFunction(self, lat1, lat2, lon1, lon2):
         """Funkcja obliczająca dystans punktami"""
 
@@ -403,8 +459,8 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         lon2 = radians(float(lon2))
         dlon = lon2 - lon1
         dlat = lat2 - lat1
-        a = (sin(dlat/2))**2 + cos(lat1) * cos(lat2) * (sin(dlon/2))**2
-        c = 2 * atan2(sqrt(a), sqrt(1-a))
+        a = (sin(dlat / 2)) ** 2 + cos(lat1) * cos(lat2) * (sin(dlon / 2)) ** 2
+        c = 2 * atan2(sqrt(a), sqrt(1 - a))
         distance = EARTH_RADIUS_KM * c * 1000
 
         return distance
@@ -412,7 +468,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
     def reloadView(self, new_id):
         """
         Odświeżenie widoku zdjęcia po kliknięciu Hot Spota
-        
+
         Parameters:
             int: FeatureID, dla którego zostanie zaktualizowany widok
         """
@@ -421,13 +477,17 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         self.selected_features = QgsMapUtils.getToFeature(self.layer, new_id)
 
         # przypisanie danych z poprzedniego hotspotu do nowych zmiennych
-        self.current_direction = self.bearing_current  # w celu zachowania kierunku radaru
-        
+        self.current_direction = (
+            self.bearing_current
+        )  # w celu zachowania kierunku radaru
+
         # resetowanie RubberBand
         self.resetQgsRubberBand()
 
         # otrzymanie ściezki do zdjęcia i zaczytanie nowych danych
-        self.current_image, self.is_current_image_exists = self.getImagePathFromLayer()
+        self.current_image, self.is_current_image_exists = (
+            self.getImagePathFromLayer()
+        )
         self.copyInfoAboutFile()
 
         # ustawienie RubberBand jeśli ma się co wyświetlać
@@ -439,17 +499,22 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         QgsMapUtils.zoomToFeature(self.canvas, self.layer, new_id)
 
     def showEvent(self, event):
-        """Motyw (dopiero teraz znana jest skala ekranu - ostre ikony) i rozmiar okna przy pierwszym otwarciu."""
+        """Motyw (dopiero teraz znana jest skala ekranu - ostre ikony)
+        i rozmiar okna przy pierwszym otwarciu."""
         self.applyViewerTheme(force=True)
         super().showEvent(event)
-        if not getattr(self, '_viewer_fitted', False):
+        if not getattr(self, "_viewer_fitted", False):
             self._viewer_fitted = True
             QTimer.singleShot(0, self.fitViewerOnOpen)
 
     def changeEvent(self, event):
-        # zmiana motywu QGIS w trakcie pracy; changeEvent przychodzi też w trakcie setupUi
-        if (event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange)
-                and getattr(self, '_viewer_theme', None) is not None):
+        # zmiana motywu QGIS w trakcie pracy;
+        # changeEvent przychodzi też w trakcie setupUi
+        if (
+            event.type()
+            in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange)
+            and getattr(self, "_viewer_theme", None) is not None
+        ):
             self.applyViewerTheme()
         super().changeEvent(event)
 
@@ -460,7 +525,10 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             self.btn_fullscreen.setChecked(False)
 
     def fullScreen(self):
-        """Funkcja odpowiedzialna za przycisk do przeglądania zdjęć w trybie pełnoekranowym"""
+        """
+        Funkcja odpowiedzialna za przycisk do
+        przeglądania zdjęć w trybie pełnoekranowym
+        """
 
         if self.gl_widget is None:
             return
@@ -479,7 +547,10 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             self.is_window_full_screen = False
 
     def getScreenShot(self):
-        """Funkcja odpowiedzialna za przycisk do robienia raportu graficznego"""
+        """
+        Funkcja odpowiedzialna za przycisk
+        do robienia raportu graficznego
+        """
 
         if self.gl_widget is None:
             return
@@ -494,11 +565,11 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         # gdy użytkownik nie wskaże pliku -> nic nie rób
         if not image_path:
             return
-        
+
         # dodanie rozszerzenia do nazwy pliku (Linux)
         _base_path, file_ext = os.path.splitext(image_path)
-        if file_ext not in ['.png', '.jpg']:
-            image_path += '.png' if _ext == 'PNG(*.png)' else '.jpg'
+        if file_ext not in [".png", ".jpg"]:
+            image_path += ".png" if _ext == "PNG(*.png)" else ".jpg"
 
         self.gl_widget.screenShot(image_path)
 
@@ -507,9 +578,13 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         # funkcja wywoływana w trakcie obrotu zdjęcia
 
         # zdefiniowanie kierunku radaru na mapie
-        if self.current_direction is not None:  # warunek wywołany po użyciu hotspotu, zachowanie kierunku radaru
+        if (
+            self.current_direction is not None
+        ):  # warunek wywołany po użyciu hotspotu, zachowanie kierunku radaru
             self.bearing = str(self.bearing_current * -180 / math.pi)
-        else:  # warunek wywołany po wybraniu punktu na mapie, kierunek radaru wzięty z tabeli atrybutów
+        else:
+            # warunek wywołany po wybraniu punktu na mapie,
+            # kierunek radaru wzięty z tabeli atrybutów
             self.bearing = self.selected_features.attribute(COLUMN_YAW)
 
         original_point = self.selected_features.geometry().asPoint()
@@ -521,7 +596,8 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
                 self.parent.action_activate.setEnabled(False)
                 MessageUtils.pushLogWarning(
                     TranslationUtils.tr(
-                        "Layer assigned to the view has been removed. Please select another layer in the plugin window."
+                        "Layer assigned to the view has been removed. "
+                        "Please select another layer in the plugin window."
                     )
                 )
             return
@@ -531,8 +607,8 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             original_point.y(),
             self.layer.crs().authid(),
             self.canvas.mapSettings().destinationCrs().authid(),
-        ) 
-      
+        )
+
         try:
             self.actual_point_orientation.reset()
         except Exception:
@@ -544,7 +620,9 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
             QgsWkbTypes.GeometryType.LineGeometry,
         )
 
-        self.actual_point_orientation.setColor(QtCompat.setGlobalColor(Qt, "magenta"))
+        self.actual_point_orientation.setColor(
+            QtCompat.setGlobalColor(Qt, "magenta")
+        )
         self.actual_point_orientation.setWidth(3)
 
         # zdefiniowanie punktów radaru
@@ -554,10 +632,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         A2x = self.actual_point_dx.x() - CS
         A2y = self.actual_point_dx.y() + CS
         self.actual_point_orientation.addPoint(
-            QgsPointXY(
-                float(A2x),
-                float(A2y)
-            )
+            QgsPointXY(float(A2x), float(A2y))
         )
 
         # dolny punkt radaru
@@ -565,10 +640,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         A1x = self.actual_point_dx.x()
         A1y = self.actual_point_dx.y()
         self.actual_point_orientation.addPoint(
-            QgsPointXY(
-                float(A1x),
-                float(A1y)
-            )
+            QgsPointXY(float(A1x), float(A1y))
         )
 
         # prawy punkt
@@ -576,10 +648,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         A3x = self.actual_point_dx.x() + CS
         A3y = self.actual_point_dx.y() + CS
         self.actual_point_orientation.addPoint(
-            QgsPointXY(
-                float(A3x),
-                float(A3y)
-            )
+            QgsPointXY(float(A3x), float(A3y))
         )
 
         # następne punkty łuku strzałki
@@ -587,30 +656,21 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         A4x = self.actual_point_dx.x() + CS * 0.75
         A4y = self.actual_point_dx.y() + CS * 1.25
         self.actual_point_orientation.addPoint(
-            QgsPointXY(
-                float(A4x),
-                float(A4y)
-            )
+            QgsPointXY(float(A4x), float(A4y))
         )
 
         CS = self.canvas.mapUnitsPerPixel() * 18
         A44x = self.actual_point_dx.x() + CS * 0.50
         A44y = self.actual_point_dx.y() + CS * 1.45
         self.actual_point_orientation.addPoint(
-            QgsPointXY(
-                float(A44x),
-                float(A44y)
-            )
+            QgsPointXY(float(A44x), float(A44y))
         )
 
         CS = self.canvas.mapUnitsPerPixel() * 18
         A444x = self.actual_point_dx.x() + CS * 0.25
         A444y = self.actual_point_dx.y() + CS * 1.55
         self.actual_point_orientation.addPoint(
-            QgsPointXY(
-                float(A444x),
-                float(A444y)
-            )
+            QgsPointXY(float(A444x), float(A444y))
         )
 
         # górny punkt łuku radaru
@@ -618,10 +678,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         A5x = self.actual_point_dx.x()
         A5y = self.actual_point_dx.y() + CS * 1.6
         self.actual_point_orientation.addPoint(
-            QgsPointXY(
-                float(A5x),
-                float(A5y)
-            )
+            QgsPointXY(float(A5x), float(A5y))
         )
 
         # następne punkty łuku radaru
@@ -629,20 +686,14 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         A6x = self.actual_point_dx.x() - CS * 0.25
         A6y = self.actual_point_dx.y() + CS * 1.55
         self.actual_point_orientation.addPoint(
-            QgsPointXY(
-                float(A6x),
-                float(A6y)
-            )
+            QgsPointXY(float(A6x), float(A6y))
         )
 
         CS = self.canvas.mapUnitsPerPixel() * 18
         A66x = self.actual_point_dx.x() - CS * 0.50
         A66y = self.actual_point_dx.y() + CS * 1.45
         self.actual_point_orientation.addPoint(
-            QgsPointXY(
-                float(A66x),
-                float(A66y)
-            )
+            QgsPointXY(float(A66x), float(A66y))
         )
 
         CS = self.canvas.mapUnitsPerPixel() * 18
@@ -656,14 +707,30 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         CS = self.canvas.mapUnitsPerPixel() * 18
         Ax = self.actual_point_dx.x() - CS
         Ay = self.actual_point_dx.y() + CS
-        self.actual_point_orientation.addPoint(QgsPointXY(float(Ax), float(Ay)))
+        self.actual_point_orientation.addPoint(
+            QgsPointXY(float(Ax), float(Ay))
+        )
 
         # zdefiniowanie kierunku zdjęcia
-        if self.current_direction is not None:  # warunek spełniony po wybraniu kolejnego hotspotu
+        if (
+            self.current_direction is not None
+        ):  # warunek spełniony po wybraniu kolejnego hotspotu
             angle = self.bearing_current
-        elif yaw is not None:  # warunek dla przypadku, gdy obróciliśmy zdjęcie w oknie (kąt yaw - kąt o jaki obróciliśmy zdjęcie względem kierunku jazdy samochodu)
-            self.yaw = yaw * math.pi / -180  # kąt o jaki obrócono zdjęcie, potrzeby do ustawienia zdjęcia w odpowiednim kierunku w następnym hotspocie
-            self.bearing_current = float(self.bearing + yaw) * math.pi / -180  # kąt potrzebny do zachowania kierunku radaru w następnym hotspocie
+        elif (
+            yaw is not None
+        ):  # warunek dla przypadku, gdy obróciliśmy zdjęcie w oknie
+            # (kąt yaw - kąt o jaki obróciliśmy
+            # zdjęcie względem kierunku jazdy samochodu)
+            self.yaw = (
+                yaw * math.pi / -180
+            )
+            # kąt o jaki obrócono zdjęcie, potrzeby do ustawienia
+            # zdjęcia w odpowiednim kierunku w następnym hotspocie
+            self.bearing_current = (
+                float(self.bearing + yaw) * math.pi / -180
+            )
+            # kąt potrzebny do zachowania kierunku
+            # radaru w następnym hotspocie
             angle = float(self.bearing + yaw) * math.pi / -180
         else:
             angle = float(self.bearing) * math.pi / -180
@@ -677,9 +744,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
         epsg = self.canvas.mapSettings().destinationCrs().authid()
 
         dum_layer = QgsVectorLayer(
-            "Point?crs=" + epsg,
-            "temporary_points",
-            "memory"
+            "Point?crs=" + epsg, "temporary_points", "memory"
         )
 
         self.actual_point_orientation.setToGeometry(
@@ -756,5 +821,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
                 self.actual_point_orientation.reset()
         except Exception as exc:
             MessageUtils.pushLogWarning(
-                TranslationUtils.tr("Error removing RubberBand object: {err}").format(err=exc)
+                TranslationUtils.tr(
+                    "Error removing RubberBand object: {err}"
+                ).format(err=exc)
             )

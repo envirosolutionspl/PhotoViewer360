@@ -20,21 +20,36 @@
  *                                                                         *
  ***************************************************************************/
 """
+
 import os
 
-from qgis.PyQt.QtCore import Qt, QCoreApplication, QSettings, QThread, QTranslator, QVariant
+from qgis.PyQt.QtCore import (
+    Qt,
+    QCoreApplication,
+    QSettings,
+    QThread,
+    QTranslator,
+    QVariant,
+)
 from qgis.PyQt.QtGui import QIcon
 from qgis.PyQt.QtWidgets import (
     QAction,
     QApplication,
-    QDialog,
     QMessageBox,
     QProgressBar,
     QToolBar,
 )
-from qgis.core import Qgis, QgsApplication, \
-                    QgsProject, QgsSettings, \
-                    QgsVectorLayer, QgsField, QgsFeature, QgsProcessingFeedback, QgsMapLayerProxyModel
+from qgis.core import (
+    Qgis,
+    QgsApplication,
+    QgsProject,
+    QgsSettings,
+    QgsVectorLayer,
+    QgsField,
+    QgsFeature,
+    QgsProcessingFeedback,
+    QgsMapLayerProxyModel,
+)
 from qgis.PyQt import QtWidgets
 import processing
 
@@ -75,6 +90,7 @@ from . import PLUGIN_NAME as plugin_name
 
 from . import plugin_dir, temp_dir
 
+
 class Geo360:
     """QGIS Plugin Implementation."""
 
@@ -84,7 +100,9 @@ class Geo360:
         self.translator = None
         locale_full = QSettings().value("locale/userLocale", "en") or "en"
         locale = locale_full[:2] if len(locale_full) >= 2 else "en"
-        locale_path = os.path.join(plugin_dir, "i18n", f"photoviewer360_{locale}.qm")
+        locale_path = os.path.join(
+            plugin_dir, "i18n", f"photoviewer360_{locale}.qm"
+        )
         if os.path.isfile(locale_path):
             self.translator = QTranslator()
             if self.translator.load(locale_path):
@@ -93,15 +111,19 @@ class Geo360:
         self.canvas = self.iface.mapCanvas()
         self.project = QgsProject.instance()
         thread_count = QThread.idealThreadCount()
-        self.settings = QgsSettings() 
+        self.settings = QgsSettings()
 
-        self.exifread_path = os.path.join(plugin_dir, LIBS_PATH, LIB_EXIFREAD_PATH)
+        self.exifread_path = os.path.join(
+            plugin_dir, LIBS_PATH, LIB_EXIFREAD_PATH
+        )
 
         self.feed_manager = None
         if Qgis.QGIS_VERSION_INT >= QGIS_FEED_MIN_VERSION_INT:
-            self.feed_manager = EnviroFeedManager(iface, plugin_name, QgisFeedDialog)
+            self.feed_manager = EnviroFeedManager(
+                iface, plugin_name, QgisFeedDialog
+            )
             self.feed_manager.start()
-    
+
         # use all available cores and parallel rendering
         QgsApplication.setMaxThreads(thread_count)
         QSettings().setValue(QGIS_SETTINGS_KEYS["PARALLEL_RENDERING"], True)
@@ -119,7 +141,9 @@ class Geo360:
         self.map_tool = None
 
         # toolbar
-        self.toolbar = self.iface.mainWindow().findChild(QToolBar, ENV_MENU_NAME)
+        self.toolbar = self.iface.mainWindow().findChild(
+            QToolBar, ENV_MENU_NAME
+        )
 
         if not self.toolbar:
             self.toolbar = self.iface.addToolBar(ENV_MENU_NAME)
@@ -142,18 +166,17 @@ class Geo360:
         return TranslationUtils.tr(message)
 
     def addAction(
-            self,
-            icon_path,
-            text,
-            callback,
-            enabled_flag=True,
-            add_to_menu=True,
-            add_to_toolbar=True,
-            status_tip=None,
-            whats_this=None,
-            parent=None,
+        self,
+        icon_path,
+        text,
+        callback,
+        enabled_flag=True,
+        add_to_menu=True,
+        add_to_toolbar=True,
+        status_tip=None,
+        whats_this=None,
+        parent=None,
     ):
-
         """Add a toolbar icon to the toolbar.
 
         :param icon_path: Path to the icon for this action. Can be a resource
@@ -208,11 +231,9 @@ class Geo360:
             # Adds plugin icon to Plugins toolbar
             # self.iface.addToolBarIcon(action)
             self.toolbar.addAction(action)
-        
+
         if add_to_menu:
-            self.iface.addPluginToMenu(
-                self.menu,
-                action)
+            self.iface.addPluginToMenu(self.menu, action)
 
         self.actions.append(action)
 
@@ -221,30 +242,43 @@ class Geo360:
     def importExifread(self):
         """Sprawdza dostępność biblioteki 'exifread'"""
 
-        exifread_spec = importlib.util.find_spec('exifread')
-        
+        exifread_spec = importlib.util.find_spec("exifread")
+
         if os.path.exists(self.exifread_path):
-            MessageUtils.pushLogInfo(TranslationUtils.tr("Found local version of the 'exifread' library."))
-            MessageUtils.pushLogInfo(TranslationUtils.tr("Using local version of the 'exifread' library."))
+            MessageUtils.pushLogInfo(
+                TranslationUtils.tr(
+                    "Found local version of the 'exifread' library."
+                )
+            )
+            MessageUtils.pushLogInfo(
+                TranslationUtils.tr(
+                    "Using local version of the 'exifread' library."
+                )
+            )
             VersionUtils.addLocalLibPath(self.exifread_path, force=True)
-            return True  
+            return True
 
         elif exifread_spec is not None:
-            MessageUtils.pushLogInfo(TranslationUtils.tr("Found 'exifread' library in QGIS"))
-            return True  
-        
+            MessageUtils.pushLogInfo(
+                TranslationUtils.tr("Found 'exifread' library in QGIS")
+            )
+            return True
+
         else:
             MessageUtils.pushLogCritical(
-                TranslationUtils.tr("Local 'exifread' library not found. Please install the library.")
+                TranslationUtils.tr(
+                    "Local 'exifread' library not found. "
+                    "Please install the library."
+                )
             )
             MessageUtils.pushCritical(
                 self.iface,
                 TranslationUtils.tr(
-                    "'exifread' library not found - plugin may not function correctly. Please install the library.",
+                    "'exifread' library not found - plugin may "
+                    "not function correctly. Please install the library.",
                 ),
             )
-            return False        
-        
+            return False
 
     def initGui(self):
         """Dodanie narzędzia PhotoViewer360"""
@@ -253,7 +287,6 @@ class Geo360:
         self.action = self.addAction(
             icon_path=QIcon(plugin_dir + UI_PLUGIN_ICON_PATH),
             text=plugin_name,
-
             callback=self.run,
             parent=self.iface.mainWindow(),
         )
@@ -269,10 +302,13 @@ class Geo360:
 
         # will be set False in run()
         self.first_start = True
-        
-        # panel wtyczki dokowany po lewej stronie (okno ze zdjęciem otwiera się po prawej);
+
+        # panel wtyczki dokowany po lewej stronie
+        # (okno ze zdjęciem otwiera się po prawej);
         # wersja wtyczki jest w nagłówku panelu (FirstWindowGeo360Dialog)
-        self.iface.addDockWidget(Qt.DockWidgetArea.LeftDockWidgetArea, self.dlg)
+        self.iface.addDockWidget(
+            Qt.DockWidgetArea.LeftDockWidgetArea, self.dlg
+        )
         self.dlg.hide()
 
         # eventy
@@ -283,11 +319,14 @@ class Geo360:
         self.dlg.fromGPKG_btn.clicked.connect(self.browseGpkg)
 
         # obsługa ścieżek do plików/folderów w oknie PhotoViewer360
-        self.dlg.mQgsFileWidget_save_gpkg.setFilter(TranslationUtils.tr(GPKG_FILTER_EXTENSION))
-
+        self.dlg.mQgsFileWidget_save_gpkg.setFilter(
+            TranslationUtils.tr(GPKG_FILTER_EXTENSION)
+        )
 
         # obsługa wybrania warstwy z projektu w oknie PhotoViewer360
-        self.dlg.mapLayerComboBox.setFilters(QgsMapLayerProxyModel.Filter.PointLayer)
+        self.dlg.mapLayerComboBox.setFilters(
+            QgsMapLayerProxyModel.Filter.PointLayer
+        )
         self.dlg.mapLayerComboBox.setShowCrs(True)
 
         # obsługa usunięcia warstwy w oknie PhotoViewer360
@@ -319,9 +358,7 @@ class Geo360:
 
         # ponowne załadowanie narzędzi
         for action in self.actions:
-            self.iface.removePluginMenu(
-                self.menu,
-                action)
+            self.iface.removePluginMenu(self.menu, action)
             self.iface.removeToolBarIcon(action)
             self.toolbar.removeAction(action)
 
@@ -334,12 +371,12 @@ class Geo360:
 
         # remove the toolbar
         del self.toolbar
-        
+
     def run(self):
         """Run after pressing the plugin"""
         # Sprawdzenie dostępności biblioteki 'exifread'
         if not self.importExifread():
-            return 
+            return
         # wywołanie panelu "PhotoViewer360" po wciśnięciu ikony aparatu
         self.dlg.show()
         self.dlg.raise_()
@@ -354,25 +391,33 @@ class Geo360:
                 self.layer = layer
                 break
 
-        self.map_tool = SelectTool(self.iface, parent=self, query_layer=self.layer)
+        self.map_tool = SelectTool(
+            self.iface, parent=self, query_layer=self.layer
+        )
         self.iface.mapCanvas().setMapTool(self.map_tool)
 
     def activate(self):
-        """Obsługa narzędzia PhotoViewer360 aktywacja (powrót do wybrania punktu na mapie)"""
+        """Obsługa narzędzia PhotoViewer360 aktywacja
+        (powrót do wybrania punktu na mapie)"""
 
         layer = self.dlg.mapLayerComboBox.currentText()
         layer = self.project.mapLayersByName(layer.split(" ")[0])[0]
         MessageUtils.pushMessage(
             self.iface,
-            TranslationUtils.tr("Using layer: {layer}").format(layer=self.use_layer),
+            TranslationUtils.tr("Using layer: {layer}").format(
+                layer=self.use_layer
+            ),
         )
         self.layer = layer
-        self.map_tool = SelectTool(self.iface, parent=self, query_layer=self.layer)
+        self.map_tool = SelectTool(
+            self.iface, parent=self, query_layer=self.layer
+        )
         self.iface.mapCanvas().setMapTool(self.map_tool)
         self.clickPointOnMapFeature()
 
     def fromLayer_btn_clicked(self):
-        """Obsługa przycisku "Przeglądaj" do wybrania warstwy z projektu QGIS"""
+        """Obsługa przycisku "Przeglądaj"
+        do wybrania warstwy z projektu QGIS"""
 
         self.is_press_button = True
         good_layer = False
@@ -380,23 +425,33 @@ class Geo360:
         self.use_layer = layer_name
 
         try:
-            self.layer = self.project.mapLayersByName(layer_name.split(" ")[0])[0]
+            self.layer = self.project.mapLayersByName(
+                layer_name.split(" ")[0]
+            )[0]
 
-            # zdiagnozowanie czy wybrana wartwa została utworzona przez wtyczkę PhotoViewer360 (poprzez znalezienie kolumny "sciezka_zdjecie")
+            # zdiagnozowanie czy wybrana wartwa została utworzona przez
+            # wtyczkę PhotoViewer360
+            # (poprzez znalezienie kolumny "sciezka_zdjecie")
             for field in self.layer.fields():
                 if field.name() == COLUMN_NAME:
                     good_layer = True
 
             if good_layer:
-                self.map_tool = SelectTool(self.iface, parent=self, query_layer=self.layer)
+                self.map_tool = SelectTool(
+                    self.iface, parent=self, query_layer=self.layer
+                )
                 self.iface.mapCanvas().setMapTool(self.map_tool)
-                # panel jest dokowany - zostaje otwarty obok mapy i okna ze zdjęciem
+                # panel jest dokowany - zostaje otwarty
+                # obok mapy i okna ze zdjęciem
                 self.clickPointOnMapFeature()
             else:
                 MessageUtils.pushMessageBoxWarning(
                     self.dlg,
                     TranslationUtils.tr("Warning"),
-                    TranslationUtils.tr("The selected point layer does not contain geotagged photos"),
+                    TranslationUtils.tr(
+                        "The selected point layer "
+                        "does not contain geotagged photos"
+                    ),
                 )
                 return False
 
@@ -404,21 +459,35 @@ class Geo360:
             MessageUtils.pushMessageBoxWarning(
                 self.dlg,
                 TranslationUtils.tr("Warning"),
-                TranslationUtils.tr("No GeoPackage layer with geotagged photos selected"),
+                TranslationUtils.tr(
+                    "No GeoPackage layer with geotagged photos selected"
+                ),
             )
             return False
-        
+
         self.action_activate.setEnabled(True)
 
     def createGpkg(self, photo_path, gpkg_path):
-        """Stworzenie GeoPaczki na bazie wskazanego folderu ze zdjęciami oraz późniejsza jej modyfikacja"""
+        """Stworzenie GeoPaczki na bazie wskazanego
+        folderu ze zdjęciami oraz późniejsza jej modyfikacja"""
         from exifread import process_file as processFile
-        
+
         # Processing feedback
         def progressChanged(progress):
-            """Funkcja pokazująca progres podczas pracy narzędzia "Importuj geotagowane zdjęcia" """
+            """Funkcja pokazująca progres podczas pracy
+            narzędzia "Importuj geotagowane zdjęcia" """
             try:
-                self.progress.setValue(PROGRESS["IMPORT_START"] + int(progress * (PROGRESS["IMPORT_AFTER_TOOL"] - PROGRESS["IMPORT_START"]) / 100))
+                self.progress.setValue(
+                    PROGRESS["IMPORT_START"]
+                    + int(
+                        progress
+                        * (
+                            PROGRESS["IMPORT_AFTER_TOOL"]
+                            - PROGRESS["IMPORT_START"]
+                        )
+                        / 100
+                    )
+                )
                 QApplication.processEvents()
             except RuntimeError:
                 MessageUtils.pushLogWarning(
@@ -431,7 +500,7 @@ class Geo360:
             MessageUtils.pushLogWarning(
                 TranslationUtils.tr("Failed to update dialog window.")
             )
-                
+
         gpkg_path = os.path.join(gpkg_path)
 
         try:
@@ -446,13 +515,14 @@ class Geo360:
                     "RECURSIVE": False,
                     "OUTPUT": gpkg_path,
                 },
-                feedback=f
+                feedback=f,
             )
 
         except Exception as exc:
             MessageUtils.pushLogCritical(
                 TranslationUtils.tr(
-                    "Failed to import photos using the 'native:importphotos' tool. Error: {err}"
+                    "Failed to import photos using the "
+                    "'native:importphotos' tool. Error: {err}"
                 ).format(err=exc)
             )
 
@@ -470,33 +540,40 @@ class Geo360:
 
         if not vlayer.isValid():
             MessageUtils.pushLogCritical(
-                TranslationUtils.tr("Failed to load layer after loading the GeoPackage.")
+                TranslationUtils.tr(
+                    "Failed to load layer after loading the GeoPackage."
+                )
             )
         else:
             # start edycji GeoPaczki
             vlayer.startEditing()
 
             # dodanie nowych kolumn do warstwy
-        
+
             # field_type = QMetaType.Type.QString
             field_type = QVariant.String
-            generated_fature_list = [QgsField(x, field_type) for x in GPKP_COLUMNS_ADD_LIST]
+            generated_fature_list = [
+                QgsField(x, field_type) for x in GPKP_COLUMNS_ADD_LIST
+            ]
             vlayer.dataProvider().addAttributes(generated_fature_list)
             vlayer.updateFields()
 
             # modyfikacja już utworzonych kolumn (zmiana nazw atrybutów)
             for field_idx, field in enumerate(vlayer.fields()):
-                GPKP_COLUMNS_CHANGE_DICT_local = defaultdict(str, GPKP_COLUMNS_DICT)
+                GPKP_COLUMNS_CHANGE_DICT_local = defaultdict(
+                    str, GPKP_COLUMNS_DICT
+                )
                 if GPKP_COLUMNS_CHANGE_DICT_local[field.name()]:
                     new_value = GPKP_COLUMNS_CHANGE_DICT_local[field.name()]
                     old_value = field.name()
                     self.renameNameField(vlayer, old_value, new_value)
 
-            # usuwanie zbędnych atrybutów z GeoPaczki, które powstały podczas processingu
+            # usuwanie zbędnych atrybutów z GeoPaczki,
+            # które powstały podczas processingu
             is_cleaned = False
             while not is_cleaned:
                 is_cleaned = True
-                for field_idx, field in enumerate(vlayer.fields()):        
+                for field_idx, field in enumerate(vlayer.fields()):
                     if field.name() in GPKP_COLUMNS_DELETE_LIST:
                         is_cleaned = False
                         vlayer.dataProvider().deleteAttributes([field_idx])
@@ -505,8 +582,14 @@ class Geo360:
 
             features = vlayer.getFeatures()
             number_of_features = vlayer.featureCount()
-            progressbar_div = int(number_of_features / (PROGRESS["IMPORT_ATTRIBUTES_DONE"] - PROGRESS["IMPORT_AFTER_TOOL"]))
-            if progressbar_div == 0: 
+            progressbar_div = int(
+                number_of_features
+                / (
+                    PROGRESS["IMPORT_ATTRIBUTES_DONE"]
+                    - PROGRESS["IMPORT_AFTER_TOOL"]
+                )
+            )
+            if progressbar_div == 0:
                 progressbar_div = 1
             time_progress = 0
 
@@ -518,7 +601,10 @@ class Geo360:
                 if time_progress % progressbar_div == 0:
                     try:
                         progress_attr = PROGRESS["IMPORT_AFTER_TOOL"] + int(
-                            (PROGRESS["IMPORT_ATTRIBUTES_DONE"] - PROGRESS["IMPORT_AFTER_TOOL"])
+                            (
+                                PROGRESS["IMPORT_ATTRIBUTES_DONE"]
+                                - PROGRESS["IMPORT_AFTER_TOOL"]
+                            )
                             * time_progress
                             / number_of_features
                         )
@@ -526,10 +612,13 @@ class Geo360:
                         QApplication.processEvents()
                     except RuntimeError:
                         MessageUtils.pushLogWarning(
-                            TranslationUtils.tr("Failed to update dialog window.")
+                            TranslationUtils.tr(
+                                "Failed to update dialog window."
+                            )
                         )
-                
-                # uzupełnienie wartości dla atrybutów: nr_drogi, nazwa_ulicy, numer_odcinka, kilometraz
+
+                # uzupełnienie wartości dla atrybutów:
+                # nr_drogi, nazwa_ulicy, numer_odcinka, kilometraz
                 nazwa_zdjecia = feature[GPKP_COLUMNS_DICT["filename"]]
                 try:
                     nr_drogi = nazwa_zdjecia.split("_")[0]
@@ -542,23 +631,34 @@ class Geo360:
                     numer_odcinka = None
                     kilometraz = None
 
-                vlayer.dataProvider().changeAttributeValues({
+                vlayer.dataProvider().changeAttributeValues(
+                    {
                         feature.id(): {
                             field_map[GPKP_COLUMNS_ADD_LIST[0]]: nr_drogi,
                             field_map[GPKP_COLUMNS_ADD_LIST[1]]: nazwa_ulicy,
                             field_map[GPKP_COLUMNS_ADD_LIST[2]]: numer_odcinka,
-                            field_map[GPKP_COLUMNS_ADD_LIST[3]]: kilometraz
-                            }
-                    })
-                # uzupełnienie wartości dla atrybutu azymut, w przypadku braku danych o azymucie w metadanych zdjęcia
+                            field_map[GPKP_COLUMNS_ADD_LIST[3]]: kilometraz,
+                        }
+                    }
+                )
+                # uzupełnienie wartości dla atrybutu azymut, w
+                # przypadku braku danych o azymucie w metadanych zdjęcia
                 azymut_value = feature[COLUMN_YAW]
 
                 if str(azymut_value) == "NULL" or azymut_value is None:
                     vlayer.dataProvider().changeAttributeValues(
-                        {feature.id(): {vlayer.dataProvider().fieldNameMap()[COLUMN_YAW]: DEFAULT_YAW_DEGREES}})
+                        {
+                            feature.id(): {
+                                vlayer.dataProvider().fieldNameMap()[
+                                    COLUMN_YAW
+                                ]: DEFAULT_YAW_DEGREES
+                            }
+                        }
+                    )
                     MessageUtils.pushLogWarning(
                         TranslationUtils.tr(
-                            "Invalid input data. Setting default value for 'azimuth' attribute at fid: {fid}."
+                            "Invalid input data. Setting default "
+                            "value for 'azimuth' attribute at fid: {fid}."
                         ).format(fid=feature.id())
                     )
 
@@ -566,13 +666,21 @@ class Geo360:
                 data_value = feature[GPKP_COLUMNS_DICT["timestamp"]]
                 if str(data_value) == "NULL" or data_value is None:
                     sciezka_zdjecie_value = feature[COLUMN_NAME]
-                    sciezka_zdjecie_value = sciezka_zdjecie_value.replace("\\", "/")
+                    sciezka_zdjecie_value = sciezka_zdjecie_value.replace(
+                        "\\", "/"
+                    )
                     sciezka_zdjecie_open = open(sciezka_zdjecie_value, "rb")
                     tags = processFile(sciezka_zdjecie_open)
                     self.dataTime = tags["EXIF DateTimeOriginal"]
                     vlayer.dataProvider().changeAttributeValues(
-                        {feature.id(): {
-                            field_map[GPKP_COLUMNS_DICT["timestamp"]]: str(self.dataTime)}})
+                        {
+                            feature.id(): {
+                                field_map[GPKP_COLUMNS_DICT["timestamp"]]: str(
+                                    self.dataTime
+                                )
+                            }
+                        }
+                    )
                     sciezka_zdjecie_open.close()
 
         try:
@@ -588,18 +696,27 @@ class Geo360:
 
         vlayer = QgsVectorLayer(gpkg_path, Path(gpkg_path).stem, "ogr")
         if not vlayer.isValid():
-            MessageUtils.pushLogCritical(f"Niepowodzenie podczas ladowania warstwy do wyczyszczenia: {gpkg_path}")
+            MessageUtils.pushLogCritical(
+                "Niepowodzenie podczas ladowania "
+                f"warstwy do wyczyszczenia: {gpkg_path}"
+            )
             return
 
         if not vlayer.startEditing():
-            MessageUtils.pushLogCritical(f"Niepowodzenie podczas rozpoczecia edycji warstwy: {gpkg_path}")
+            MessageUtils.pushLogCritical(
+                "Niepowodzenie podczas rozpoczecia "
+                f"edycji warstwy: {gpkg_path}"
+            )
             return
 
         for feat in vlayer.getFeatures():
             vlayer.deleteFeature(feat.id())
 
         if not vlayer.commitChanges():
-            MessageUtils.pushLogCritical(f"Niepowodzenie podczas zapisu zmian przy czyszczeniu warstwy: {gpkg_path}")
+            MessageUtils.pushLogCritical(
+                "Niepowodzenie podczas zapisu zmian "
+                f"przy czyszczeniu warstwy: {gpkg_path}"
+            )
             vlayer.rollBack()
             return
         try:
@@ -608,18 +725,21 @@ class Geo360:
             pass
 
     def polaczenieWarstw(self, gpkg_path, overwrite):
-        """Połączenie dwóch Geopaczek (starego gpkg i gpkg z nowymi obiektami)"""
+        """Połączenie dwóch Geopaczek
+        (starego gpkg i gpkg z nowymi obiektami)"""
 
         vlayer = QgsVectorLayer(gpkg_path, Path(gpkg_path).stem, "ogr")
         if not vlayer.isValid():
             MessageUtils.pushLogCritical(
-                f"Niepowodzenie podczas ladowania warstwy do polaczenia: {gpkg_path}"
+                "Niepowodzenie podczas ladowania "
+                f"warstwy do polaczenia: {gpkg_path}"
             )
             return
 
         if not vlayer.startEditing():
             MessageUtils.pushLogCritical(
-                f"Niepowodzenie podczas rozpoczecia edycji warstwy: {gpkg_path}"
+                "Niepowodzenie podczas rozpoczecia "
+                f"edycji warstwy: {gpkg_path}"
             )
             return
 
@@ -636,7 +756,8 @@ class Geo360:
 
         if not vlayer.commitChanges():
             MessageUtils.pushLogCritical(
-                f"Niepowodzenie podczas zapisu zmian przy laczeniu warstw: {gpkg_path}"
+                "Niepowodzenie podczas zapisu zmian "
+                f"przy laczeniu warstw: {gpkg_path}"
             )
             vlayer.rollBack()
             return
@@ -650,8 +771,10 @@ class Geo360:
             self.progress.setValue(PROGRESS["IMPORT_START"] // 2)
         except RuntimeError:
             pass
-          
-        vlayer_overwrite = self.createGpkg(photo_path, os.path.join(temp_dir, TEMPORATORY_FILES_LIST[0]))
+
+        vlayer_overwrite = self.createGpkg(
+            photo_path, os.path.join(temp_dir, TEMPORATORY_FILES_LIST[0])
+        )
         self.polaczenieWarstw(gpkg_path, vlayer_overwrite)
 
     def _gpkgFields(self, *keys):
@@ -663,7 +786,8 @@ class Geo360:
         return [GPKP_COLUMNS_DICT[key] for key in keys]
 
     def usuwanieDuplikatow(self, gpkg_path):
-        """uruchomienie narzędzia do wykrywania duplikatów w warstwie po wybranych atrybutach"""
+        """uruchomienie narzędzia do wykrywania duplikatów
+        w warstwie po wybranych atrybutach"""
 
         duplicate = processing.run(
             "native:removeduplicatesbyattribute",
@@ -671,12 +795,15 @@ class Geo360:
                 "INPUT": gpkg_path,
                 "FIELDS": self._gpkgFields(),
                 "OUTPUT": os.path.join(temp_dir, TEMPORATORY_FILES_LIST[2]),
-                "DUPLICATES": os.path.join(temp_dir, TEMPORATORY_FILES_LIST[1])
-            }
+                "DUPLICATES": os.path.join(
+                    temp_dir, TEMPORATORY_FILES_LIST[1]
+                ),
+            },
         )
 
-        if duplicate["DUPLICATE_COUNT"] > 0:    # obsługa wykrycia duplikatów w warstwie
-
+        if (
+            duplicate["DUPLICATE_COUNT"] > 0
+        ):  # obsługa wykrycia duplikatów w warstwie
             self.usuniecieWartosciGpkg(gpkg_path)
 
             try:
@@ -684,7 +811,9 @@ class Geo360:
             except RuntimeError:
                 pass
 
-            layer_no_duplicate = QgsVectorLayer(duplicate["OUTPUT"], "no_duplicate", "ogr")
+            layer_no_duplicate = QgsVectorLayer(
+                duplicate["OUTPUT"], "no_duplicate", "ogr"
+            )
             self.polaczenieWarstw(gpkg_path, layer_no_duplicate)
 
             try:
@@ -694,35 +823,48 @@ class Geo360:
 
             # przygotowanie informacji o zduplikowanych zdjęciach
             sciezka_zdjecie_list = []
-            layer_duplicate = QgsVectorLayer(duplicate["DUPLICATES"], "duplicate", "ogr")
+            layer_duplicate = QgsVectorLayer(
+                duplicate["DUPLICATES"], "duplicate", "ogr"
+            )
 
             for feat_duplic in layer_duplicate.getFeatures():
-                sciezka_zdjecie_value = feat_duplic[GPKP_COLUMNS_DICT["filename"]]
+                sciezka_zdjecie_value = feat_duplic[
+                    GPKP_COLUMNS_DICT["filename"]
+                ]
                 sciezka_zdjecie_list.append(sciezka_zdjecie_value)
 
             if len(sciezka_zdjecie_list) <= DUPLICATES_PREVIEW_LIMIT:
                 lista_zdjec = str(sciezka_zdjecie_list)
             else:
-                lista_zdjec = str(sciezka_zdjecie_list[0:DUPLICATES_PREVIEW_LIMIT-1]) + " ... "
+                lista_zdjec = (
+                    str(sciezka_zdjecie_list[0: DUPLICATES_PREVIEW_LIMIT - 1])
+                    + " ... "
+                )
 
             # wyświetlenie okna z informacją duplikatach
             MessageUtils.pushMessageBoxInfo(
                 self.iface.mainWindow(),
                 TranslationUtils.tr("Warning"),
                 TranslationUtils.tr(
-                    "Removed {count} duplicates. Duplicates were identified based on attributes: photo_name, longitude, latitude, capture_date. Duplicate photos: {lista}"
-                ).format(count=duplicate["DUPLICATE_COUNT"], lista=lista_zdjec),
+                    "Removed {count} duplicates. "
+                    "Duplicates were identified based on "
+                    "attributes: photo_name, longitude, latitude, "
+                    "capture_date. Duplicate photos: {lista}"
+                ).format(
+                    count=duplicate["DUPLICATE_COUNT"], lista=lista_zdjec
+                ),
             )
 
     def importPhotos(self):
-        """Obsługa przycisku "Importuj" do stworzenia GeoPaczki z geotagowanych zdjęć z wybranego folderu """
+        """Obsługa przycisku "Importuj" do stworzenia "
+        "GeoPaczki z geotagowanych zdjęć z wybranego folderu"""
 
         self.is_press_button = True
 
         photo_path = self.dlg.mQgsFileWidget_search_photo.filePath()
         if not self.checkSavePath(photo_path):
             return False
-        
+
         # sprawdzenie, czy w folderze ze zdjęciami są pliki zdjęć (.jpg)
         files = os.listdir(photo_path)
         rozszerzenia = []
@@ -731,11 +873,13 @@ class Geo360:
             rozszerzenie = file.split(".")
             rozszerzenia.append(rozszerzenie[-1])
 
-        if ("jpg" not in rozszerzenia):
+        if "jpg" not in rozszerzenia:
             MessageUtils.pushMessageBoxWarning(
                 self.dlg,
                 TranslationUtils.tr("Warning"),
-                TranslationUtils.tr("No .jpg files were found in the selected photo folder"),
+                TranslationUtils.tr(
+                    "No .jpg files were found in the selected photo folder"
+                ),
             )
             return False
 
@@ -751,17 +895,22 @@ class Geo360:
         self.progress.setMaximum(PROGRESS["COMPLETE"])
         self.progress.setAlignment(QtCompat.alignmentLeftVcenter(Qt))
 
-        if not gpkg_path or gpkg_path == "":  # obsługa nie wskazania ściężki zapisu GeoPaczki
+        if (
+            not gpkg_path or gpkg_path == ""
+        ):  # obsługa nie wskazania ściężki zapisu GeoPaczki
             MessageUtils.pushMessageBoxWarning(
                 self.dlg,
                 TranslationUtils.tr("Warning"),
                 TranslationUtils.tr(
-                    "No output GeoPackage (.gpkg) file was specified. This file is required by the QGIS layer manager. Operation cancelled."
+                    "No output GeoPackage (.gpkg) file was specified. This "
+                    "file is required by the QGIS "
+                    "layer manager. Operation cancelled."
                 ),
             )
             return False
-        
-        # sprawdzanie, czy plik nie jest używany przez inny proces zewnętrzny lub przez istniejącą warstwę 
+
+        # sprawdzanie, czy plik nie jest używany przez inny
+        # proces zewnętrzny lub przez istniejącą warstwę
         if os.path.exists(gpkg_path):
             try:
                 os.rename(gpkg_path, gpkg_path)
@@ -770,7 +919,8 @@ class Geo360:
                     self.dlg,
                     TranslationUtils.tr("Warning"),
                     TranslationUtils.tr(
-                        "The specified GeoPackage file is in use by another process or an existing layer. Operation aborted."
+                        "The specified GeoPackage file is in use by another "
+                        "process or an existing layer. Operation aborted."
                     ),
                 )
                 return False
@@ -779,8 +929,9 @@ class Geo360:
         if Path(gpkg_path).suffix.lower() != ".gpkg":
             gpkg_path = gpkg_path + ".gpkg"
 
-        elif os.path.exists(gpkg_path):  # obsługa wskazania już istnięjącego pliku Geopaczki
-
+        elif os.path.exists(
+            gpkg_path
+        ):  # obsługa wskazania już istnięjącego pliku Geopaczki
             # stworzenie okienka wyboru przy sytuacji istnienia gpkg
             msgBox = QMessageBox(self.dlg)
             msgBox.setIcon(QMessageBox.Icon.Information)
@@ -788,7 +939,8 @@ class Geo360:
             msgBox.setText(
                 TranslationUtils.tr(
                     "File already exists.\n"
-                    "Do you want to create a new file (the existing GPKG file will be deleted)?\n"
+                    "Do you want to create a new file "
+                    "(the existing GPKG file will be deleted)?\n"
                     "Or append data to the existing file?"
                 )
             )
@@ -796,14 +948,26 @@ class Geo360:
             zatwierdz_role = QtCompat.qmessageboxApplyRole(QtWidgets)
             anuluj_role = QtCompat.qmessageboxResetRole(QtWidgets)
 
-            nowy_plik_button = msgBox.addButton(TranslationUtils.tr("New file"), zatwierdz_role)
-            dopisanie_plik_button = msgBox.addButton(TranslationUtils.tr("Append data"), zatwierdz_role)
-            anuluj_button = msgBox.addButton(TranslationUtils.tr("Cancel"), anuluj_role)
+            nowy_plik_button = msgBox.addButton(
+                TranslationUtils.tr("New file"), zatwierdz_role
+            )
+            dopisanie_plik_button = msgBox.addButton(
+                TranslationUtils.tr("Append data"), zatwierdz_role
+            )
+            anuluj_button = msgBox.addButton(
+                TranslationUtils.tr("Cancel"), anuluj_role
+            )
             msgBox.exec()
 
-            if msgBox.clickedButton() == nowy_plik_button:  # obsługa przycisku do stworzenia nowego pliku gpkg (dane z istniejącego pliku zostaną skasowane)
+            if (
+                msgBox.clickedButton() == nowy_plik_button
+            ):
+                # obsługa przycisku do stworzenia nowego pliku
+                # gpkg (dane z istniejącego pliku zostaną skasowane)
                 progress_message_bar.layout().addWidget(self.progress)
-                self.iface.messageBar().pushWidget(progress_message_bar, Qgis.MessageLevel.Info)
+                self.iface.messageBar().pushWidget(
+                    progress_message_bar, Qgis.MessageLevel.Info
+                )
 
                 try:
                     self.progress.setValue(0)
@@ -813,9 +977,15 @@ class Geo360:
                 self.usuniecieWartosciGpkg(gpkg_path)
                 self.dopisaniePlikButtonClicked(photo_path, gpkg_path)
 
-            elif msgBox.clickedButton() == dopisanie_plik_button:  # obsługa przycisku do dodania nowych danych do pliku gpkg (do danych z istniejącego pliku zostaną dopisane nowe)
+            elif (
+                msgBox.clickedButton() == dopisanie_plik_button
+            ):
+                # obsługa przycisku do dodania nowych danych do pliku
+                # gpkg (do danych z istniejącego pliku zostaną dopisane nowe)
                 progress_message_bar.layout().addWidget(self.progress)
-                self.iface.messageBar().pushWidget(progress_message_bar, Qgis.MessageLevel.Info)
+                self.iface.messageBar().pushWidget(
+                    progress_message_bar, Qgis.MessageLevel.Info
+                )
 
                 try:
                     self.progress.setValue(0)
@@ -825,7 +995,9 @@ class Geo360:
                 self.dopisaniePlikButtonClicked(photo_path, gpkg_path)
                 self.usuwanieDuplikatow(gpkg_path)
 
-            elif msgBox.clickedButton() == anuluj_button:   # obsługa anulowania zdarzenia
+            elif (
+                msgBox.clickedButton() == anuluj_button
+            ):  # obsługa anulowania zdarzenia
                 return False
             else:
                 pass
@@ -834,7 +1006,7 @@ class Geo360:
             lys = self.project.mapLayers().values()
 
             for layer in lys:
-                if (layer.name() == Path(gpkg_path).stem):
+                if layer.name() == Path(gpkg_path).stem:
                     self.project.removeMapLayers([layer.id()])
 
             layer = QgsVectorLayer(gpkg_path, Path(gpkg_path).stem, "ogr")
@@ -846,13 +1018,16 @@ class Geo360:
             except RuntimeError:
                 pass
 
-            # panel jest dokowany - zostaje otwarty obok mapy i okna ze zdjęciem
+            # panel jest dokowany - zostaje otwarty
+            # obok mapy i okna ze zdjęciem
             self.action_activate.setEnabled(True)
             self.clickPointOnMapFeature()
 
         else:  # obsługa wskazania ścieżki zapisu gpkg (bez komplikacji)
             progress_message_bar.layout().addWidget(self.progress)
-            self.iface.messageBar().pushWidget(progress_message_bar, Qgis.MessageLevel.Info)
+            self.iface.messageBar().pushWidget(
+                progress_message_bar, Qgis.MessageLevel.Info
+            )
             self.progress.setValue(0)
             vlayer = self.createGpkg(photo_path, gpkg_path)
             self.project.addMapLayer(vlayer)
@@ -866,12 +1041,15 @@ class Geo360:
             self.clickPointOnMapFeature()
 
     def browseGpkg(self):
-        """Obsługa przycisku "Przeglądaj" do wczytania już istniejącej GeoPaczki nie wczytanej w projekcie QGIS 
-        (GeoPaczka musi być utworzona przez tą wtyczkę) """
+        """Obsługa przycisku "Przeglądaj" do wczytania
+        już istniejącej GeoPaczki nie wczytanej w projekcie QGIS
+        (GeoPaczka musi być utworzona przez tą wtyczkę)"""
 
         self.is_press_button = True
 
-        gpkg_path = os.path.join(self.dlg.mQgsFileWidget_search_gpkg.filePath())
+        gpkg_path = os.path.join(
+            self.dlg.mQgsFileWidget_search_gpkg.filePath()
+        )
         if not self.checkSavePath(gpkg_path):
             return False
         gpkg_name = Path(gpkg_path).stem
@@ -884,8 +1062,9 @@ class Geo360:
                 ).format(path=gpkg_path)
             )
             return False
-        
-        # sprawdzanie poprawności GeoPaczki, pliki powstałe poza wtyczką są odrzucane
+
+        # sprawdzanie poprawności GeoPaczki,
+        # pliki powstałe poza wtyczką są odrzucane
         col_name = GPKP_COLUMNS_CHECK[0]
         try:
             for _ in vlayer.getFeatures():
@@ -895,14 +1074,17 @@ class Geo360:
         except KeyError:
             MessageUtils.pushLogWarning(
                 TranslationUtils.tr(
-                    "Required attribute not found in the selected GeoPackage file: {col}"
+                    "Required attribute not found in the "
+                    "selected GeoPackage file: {col}"
                 ).format(col=col_name)
             )
             MessageUtils.pushMessageBoxWarning(
                 self.dlg,
                 TranslationUtils.tr("Warning"),
                 TranslationUtils.tr(
-                    "The selected file does not contain the required attributes. The file may be corrupted or created using another tool."
+                    "The selected file does not contain "
+                    "the required attributes. "
+                    "The file may be corrupted or created using another tool."
                 ),
             )
             self.action_activate.setEnabled(False)
@@ -925,7 +1107,11 @@ class Geo360:
             rlayer.updateFields()
 
     def createNewViewer(self, features_id=None, layer=None):
-        """Funkcja uruchamia plik Geo360Dialog.py, który jest odpowiedzialny za obsługę okna StreetView (okna ze zdjęciami oraz nawigacją)"""
+        """
+        Funkcja uruchamia plik Geo360Dialog.py, który jest
+        odpowiedzialny za obsługę okna StreetView
+        (okna ze zdjęciami oraz nawigacją)
+        """
 
         self.features_id = features_id
         self.canvas.refresh()
@@ -957,7 +1143,7 @@ class Geo360:
         for one_layer in lys:
             layers_name.append(one_layer.name())
 
-        if (self.use_layer not in layers_name):
+        if self.use_layer not in layers_name:
             self.action_activate.setEnabled(False)
             self.iface.actionPan().trigger()
 
@@ -978,7 +1164,9 @@ class Geo360:
             MessageUtils.pushMessageBoxWarning(
                 self.dlg,
                 TranslationUtils.tr("Warning"),
-                TranslationUtils.tr("Specified path for reading files/folder does not exist"),
+                TranslationUtils.tr(
+                    "Specified path for reading files/folder does not exist"
+                ),
             )
             return False
         else:
