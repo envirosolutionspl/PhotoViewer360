@@ -5,7 +5,6 @@ from ..utils import MessageUtils, TranslationUtils
 
 
 class TransformGeometry:
-
     # Rotates a geometry.
     # (c) Stefan Ziegler
     def rotate(self, geom, point, angle):
