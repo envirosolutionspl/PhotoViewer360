@@ -1,10 +1,10 @@
 ENV_MENU_NAME = "EnviroSolutions"
 
 I18N_CONTEXT = "TranslationUtils"
-DEFAULT_ENCODING = 'utf-8'
+DEFAULT_ENCODING = "utf-8"
 
 # url do sprawdzania połączenia z internetem
-ULDK_URL = 'https://uldk.gugik.gov.pl/'
+ULDK_URL = "https://uldk.gugik.gov.pl/"
 
 # Lokalizacja lokalnych modułów
 LIBS_PATH = "libs"
@@ -12,9 +12,7 @@ LIB_EXIFREAD_PATH = "exifread_3_5_1"
 LIB_OPENGL_PATH = "pyopengl_3_1_10"
 
 # wersja Qt6
-QT_VER = {
-    6: "6."
-}
+QT_VER = {6: "6."}
 
 # =============================
 # Parametry do klasy NetworkUtils
@@ -25,10 +23,10 @@ HTTP_ERROR_THRESHOLD = 400
 
 # Nazwy atrybutów
 NETWORK_ATTRS = {
-    'HTTP_STATUS': 'HttpStatusCodeAttribute',
-    'HTTP_REASON': 'HttpReasonPhraseAttribute',
-    'REDIRECT': 'RedirectPolicyAttribute',
-    'TIMEOUT': 'TimeoutAttribute'
+    "HTTP_STATUS": "HttpStatusCodeAttribute",
+    "HTTP_REASON": "HttpReasonPhraseAttribute",
+    "REDIRECT": "RedirectPolicyAttribute",
+    "TIMEOUT": "TimeoutAttribute",
 }
 
 # Dystans rysowania hotspotów wyrażony w metrach
@@ -62,14 +60,14 @@ ANIMATION_DECELERATION_FACTOR = 0.15
 ANIMATION_MAX_SPEED = 2.0
 
 # RedirectPolicy
-REDIRECT_POLICY_NAME = 'RedirectPolicy'
-REDIRECT_POLICY_NO_LESS_SAFE = 'NoLessSafeRedirectPolicy'
+REDIRECT_POLICY_NAME = "RedirectPolicy"
+REDIRECT_POLICY_NO_LESS_SAFE = "NoLessSafeRedirectPolicy"
 DEFAULT_REDIRECT_POLICY = 1
 
 # Wartości błędów i statusów
-ERR_TIMEOUT = 'TimeoutError'
-ERR_NONE = 'NoError'
-ERR_CANCELED = 'OperationCanceledError'
+ERR_TIMEOUT = "TimeoutError"
+ERR_NONE = "NoError"
+ERR_CANCELED = "OperationCanceledError"
 
 # Komunikaty sieciowe
 MSG_DOWNLOAD_CANCELED = "Download canceled."
@@ -82,14 +80,15 @@ MSG_JSON_DECODE_ERROR = "JSON error: {}"
 MSG_NO_CONNECTION = "No internet connection."
 # =============================
 
-FEED_URL = 'https://qgisfeed.envirosolutions.pl/'
-INDUSTRIES_URL = 'https://qgisfeed.envirosolutions.pl/api/v1/industries/'
+FEED_URL = "https://qgisfeed.envirosolutions.pl/"
+INDUSTRIES_URL = "https://qgisfeed.envirosolutions.pl/api/v1/industries/"
 INDUSTRIES_TIMEOUT_MS = 3000
 
-# Klucze QgsSettings wspólne dla wszystkich wtyczek EnviroSolutions w profilu QGIS
-FEED_KEY_USER_ID = 'anonymous_user_id'
-FEED_KEY_INDUSTRY = 'selected_industry'
-FEED_APP_PROPERTY_DIALOG_HANDLED = 'envirosolutions_industry_dialog_handled'
+# Klucze QgsSettings wspólne dla wszystkich
+# wtyczek EnviroSolutions w profilu QGIS
+FEED_KEY_USER_ID = "anonymous_user_id"
+FEED_KEY_INDUSTRY = "selected_industry"
+FEED_APP_PROPERTY_DIALOG_HANDLED = "envirosolutions_industry_dialog_handled"
 
 # Properties
 COLUMN_NAME = "sciezka_zdjecie"
@@ -101,48 +100,45 @@ UI_TARGET_ICON_PATH = "/images/target.png"
 UI_SMALL_CURSOR_PATH = "/images/small_celownik.png"
 
 TEMPORATORY_FILES_LIST = (
-    'overwrite.gpkg',
-    'duplicates.gpkg',
-    'no_duplicates.gpkg'
+    "overwrite.gpkg",
+    "duplicates.gpkg",
+    "no_duplicates.gpkg",
 )
 
-GPKP_COLUMNS_DELETE_LIST = (
-    'altitude',
-    'rotation'
-)
+GPKP_COLUMNS_DELETE_LIST = ("altitude", "rotation")
 
 GPKP_COLUMNS_ADD_LIST = (
-    'nr_drogi',
-    'nazwa_ulicy',
-    'numer_odcinka',
-    'kilometraz'
+    "nr_drogi",
+    "nazwa_ulicy",
+    "numer_odcinka",
+    "kilometraz",
 )
 
 GPKP_COLUMNS_DICT = {
-    "photo": 'sciezka_zdjecie',
-    "filename": 'nazwa_zdjecia',
-    "directory": 'nazwa_folderu',
-    "direction": 'azymut',
-    "longitude": 'dlugosc_geog',
-    "latitude": 'szerokosc_geog',
-    "timestamp": 'data_wykonania',
-    "roadname": 'nr_drogi',
-    "streetname": 'nazwa_ulicy',
-    "sectionname": 'numer_odcinka',
-    "locationmarker": 'kilometraz'
+    "photo": "sciezka_zdjecie",
+    "filename": "nazwa_zdjecia",
+    "directory": "nazwa_folderu",
+    "direction": "azymut",
+    "longitude": "dlugosc_geog",
+    "latitude": "szerokosc_geog",
+    "timestamp": "data_wykonania",
+    "roadname": "nr_drogi",
+    "streetname": "nazwa_ulicy",
+    "sectionname": "numer_odcinka",
+    "locationmarker": "kilometraz",
 }
 
 # Lista atrybutów wymaganych do prawidłowej pracy z impotowaną GeoPaczką
 GPKP_COLUMNS_CHECK = (
-    'nr_drogi',
-    'nazwa_ulicy',
-    'numer_odcinka',
-    'kilometraz',
-    'sciezka_zdjecie',
-    'nazwa_zdjecia',
-    'nazwa_folderu',
-    'azymut',
-    'data_wykonania',
+    "nr_drogi",
+    "nazwa_ulicy",
+    "numer_odcinka",
+    "kilometraz",
+    "sciezka_zdjecie",
+    "nazwa_zdjecia",
+    "nazwa_folderu",
+    "azymut",
+    "data_wykonania",
 )
 
 GPKG_FILTER_EXTENSION = "geoPackage(*.gpkg)"
@@ -164,7 +160,8 @@ CRS_EPSG_2180 = "EPSG:2180"
 CRS_EPSG_4326 = "EPSG:4326"
 CRS_EPSG_3857 = "EPSG:3857"
 
-# Bufor hotspotów (EPSG:3857 + skala Mercatora): margines metrów przy MAX_HOTSPOT_DISTANCE
+# Bufor hotspotów (EPSG:3857 + skala Mercatora):
+# margines metrów przy MAX_HOTSPOT_DISTANCE
 HOTSPOT_MERCATOR_EXTRA_M = 5
 
 EARTH_RADIUS_KM = 6373.0
@@ -177,13 +174,13 @@ QGIS_SETTINGS_KEYS = {
 QGIS_FEED_MIN_VERSION_INT = 31000
 
 # ----------- Wygląd okien (motyw jasny/ciemny) -----------
-HOME_LINK = 'https://envirosolutions.pl/wtyczki-qgis/photoviewer360/'
+HOME_LINK = "https://envirosolutions.pl/wtyczki-qgis/photoviewer360/"
 
 # Prefiks ścieżki ikon używany w url(...) arkuszy stylów w plikach .ui
-QSS_IMAGES_PREFIX = 'pv360img'
+QSS_IMAGES_PREFIX = "pv360img"
 
 # Kolor linków w stopce zależny od motywu
-FOOTER_LINK_COLORS = {'light': '#4a5250', 'dark': '#b8c0bc'}
+FOOTER_LINK_COLORS = {"light": "#4a5250", "dark": "#b8c0bc"}
 
 # Logo w stopce zależne od motywu (pliki w images/)
-FOOTER_LOGOS = {'light': 'es_logo_h.png', 'dark': 'es_logo_white.png'}
+FOOTER_LOGOS = {"light": "es_logo_h.png", "dark": "es_logo_white.png"}

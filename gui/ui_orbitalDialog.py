@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 
 # Wygląd okna do przeglądania zdjęć (okno Street View).
-# Kolory motywu jasnego/ciemnego są w arkuszu VIEWER_STYLE (właściwość "theme" ustawiana przez ThemeUtils),
+# Kolory motywu jasnego/ciemnego są w arkuszu VIEWER_STYLE
+# (właściwość "theme" ustawiana przez ThemeUtils),
 # tak samo jak w plikach .ui pozostałych okien wtyczki.
 
 import os
@@ -31,7 +32,8 @@ from .constants import (
 
 
 class UiOrbitalDialog(object):
-    """Klasa definiująca wygląd okna do przeglądania zdjęć (okno Street View)"""
+    """Klasa definiująca wygląd okna
+    do przeglądania zdjęć (okno Street View)"""
 
     def setupUi(self, orbitalDialog):
         orbitalDialog.setObjectName("orbitalDialog")
@@ -42,12 +44,16 @@ class UiOrbitalDialog(object):
         )
         sizePolicy.setHorizontalStretch(0)
         sizePolicy.setVerticalStretch(0)
-        sizePolicy.setHeightForWidth(orbitalDialog.sizePolicy().hasHeightForWidth())
+        sizePolicy.setHeightForWidth(
+            orbitalDialog.sizePolicy().hasHeightForWidth()
+        )
         orbitalDialog.setSizePolicy(sizePolicy)
 
         icon = QtGui.QIcon()
         icon.addPixmap(
-            QtGui.QPixmap(os.path.join(plugin_dir, IMAGES_DIRECTORY, "ikona_wtyczki.svg")),
+            QtGui.QPixmap(
+                os.path.join(plugin_dir, IMAGES_DIRECTORY, "ikona_wtyczki.svg")
+            ),
             QtCompat.qiconModeNormal(QtGui),
             QtCompat.qiconStateOff(QtGui),
         )
@@ -63,7 +69,8 @@ class UiOrbitalDialog(object):
         self.verticalLayout_3.setContentsMargins(0, 0, 0, 0)
         self.verticalLayout_3.setSpacing(0)
 
-        # nagłówek - używany jako pasek tytułu panelu (zamiast systemowego paska z nazwą wtyczki)
+        # nagłówek - używany jako pasek tytułu panelu
+        # (zamiast systemowego paska z nazwą wtyczki)
         self.header_frame = QtWidgets.QFrame(orbitalDialog)
         self.header_frame.setObjectName("header_frame")
         header_layout = QtWidgets.QHBoxLayout(self.header_frame)
@@ -81,8 +88,12 @@ class UiOrbitalDialog(object):
         self.btn_viewer_close = QtWidgets.QToolButton(self.header_frame)
         self.btn_viewer_close.setObjectName("btn_viewer_close")
         self.btn_viewer_close.setAutoRaise(True)
-        self.btn_viewer_close.setIconSize(QtCore.QSize(VIEWER_ICON_SIZE, VIEWER_ICON_SIZE))
-        self.btn_viewer_close.setCursor(QtGui.QCursor(QtCompat.qcursorShapePointingHand(QtCore)))
+        self.btn_viewer_close.setIconSize(
+            QtCore.QSize(VIEWER_ICON_SIZE, VIEWER_ICON_SIZE)
+        )
+        self.btn_viewer_close.setCursor(
+            QtGui.QCursor(QtCompat.qcursorShapePointingHand(QtCore))
+        )
         header_layout.addWidget(self.btn_viewer_close)
         orbitalDialog.setTitleBarWidget(self.header_frame)
 
@@ -107,16 +118,22 @@ class UiOrbitalDialog(object):
             if group_index > 0:
                 separator = QtWidgets.QFrame(self.toolbar_frame)
                 separator.setProperty("role", "separator")
-                separator.setFixedSize(1, VIEWER_BUTTON_SIZE - VIEWER_SEPARATOR_INSET)
+                separator.setFixedSize(
+                    1, VIEWER_BUTTON_SIZE - VIEWER_SEPARATOR_INSET
+                )
                 self.horizontalLayout.addSpacing(VIEWER_SEPARATOR_SPACING)
                 self.horizontalLayout.addWidget(separator)
                 self.horizontalLayout.addSpacing(VIEWER_SEPARATOR_SPACING)
             for object_name, icon_file, _tooltip in group:
                 button = QtWidgets.QPushButton(self.toolbar_frame)
                 button.setObjectName(object_name)
-                button.setCursor(QtGui.QCursor(QtCompat.qcursorShapePointingHand(QtCore)))
+                button.setCursor(
+                    QtGui.QCursor(QtCompat.qcursorShapePointingHand(QtCore))
+                )
                 button.setFixedSize(VIEWER_BUTTON_SIZE, VIEWER_BUTTON_SIZE)
-                button.setIconSize(QtCore.QSize(VIEWER_ICON_SIZE, VIEWER_ICON_SIZE))
+                button.setIconSize(
+                    QtCore.QSize(VIEWER_ICON_SIZE, VIEWER_ICON_SIZE)
+                )
                 setattr(self, object_name, button)
                 self._viewer_buttons.append((button, icon_file))
                 self.horizontalLayout.addWidget(button)
@@ -152,11 +169,15 @@ class UiOrbitalDialog(object):
 
     def retranslateUi(self, orbitalDialog):
         orbitalDialog.setWindowTitle(TranslationUtils.tr("PhotoViewer360"))
-        self.lbl_viewer_title.setText(TranslationUtils.tr("Panoramic photo preview"))
+        self.lbl_viewer_title.setText(
+            TranslationUtils.tr("Panoramic photo preview")
+        )
         self.btn_viewer_close.setToolTip(TranslationUtils.tr("Close preview"))
         for group in VIEWER_BUTTON_GROUPS:
             for object_name, _icon_file, tooltip in group:
-                getattr(self, object_name).setToolTip(TranslationUtils.tr(tooltip))
+                getattr(self, object_name).setToolTip(
+                    TranslationUtils.tr(tooltip)
+                )
 
     def setViewerSubtitle(self, text):
         """Podpis w nagłówku - nazwa wyświetlanego zdjęcia."""
@@ -164,25 +185,42 @@ class UiOrbitalDialog(object):
         self.lbl_viewer_subtitle.setVisible(bool(text))
 
     def applyViewerTheme(self, force=False):
-        """Motyw jasny/ciemny: kolory z VIEWER_STYLE, ikony przycisków przemalowane na kolor motywu."""
-        theme = 'dark' if ThemeUtils.isDarkTheme() else 'light'
+        """Motyw jasny/ciemny: kolory z VIEWER_STYLE,
+        ikony przycisków przemalowane na kolor motywu."""
+        theme = "dark" if ThemeUtils.isDarkTheme() else "light"
         if theme == self._viewer_theme and not force:
             return
         self._viewer_theme = theme
-        self.setProperty('theme', theme)
+        self.setProperty("theme", theme)
         ThemeUtils.repolishAll(self)
         dpr = self.devicePixelRatioF()
         for button, icon_file in self._viewer_buttons:
-            button.setIcon(ThemeUtils.tintedIcon(icon_file, VIEWER_ICON_COLORS[theme], VIEWER_ICON_SIZE, dpr))
+            button.setIcon(
+                ThemeUtils.tintedIcon(
+                    icon_file, VIEWER_ICON_COLORS[theme], VIEWER_ICON_SIZE, dpr
+                )
+            )
         self.btn_viewer_close.setIcon(
-            QtGui.QIcon(os.path.join(plugin_dir, IMAGES_DIRECTORY, VIEWER_CLOSE_ICONS[theme]))
+            QtGui.QIcon(
+                os.path.join(
+                    plugin_dir, IMAGES_DIRECTORY, VIEWER_CLOSE_ICONS[theme]
+                )
+            )
         )
 
     def fitViewerOnOpen(self):
-        """Przy pierwszym otwarciu okno ze zdjęciem zajmuje część szerokości okna QGIS (VIEWER_OPEN_WIDTH_RATIO),
+        """Przy pierwszym otwarciu okno ze zdjęciem zajmuje
+        część szerokości okna QGIS (VIEWER_OPEN_WIDTH_RATIO),
         żeby zdjęcie i wszystkie przyciski były od razu dobrze widoczne."""
         main_window = self.parentWidget()
-        if self.isFloating() or not isinstance(main_window, QtWidgets.QMainWindow):
+        if self.isFloating() or not isinstance(
+            main_window, QtWidgets.QMainWindow
+        ):
             return
-        width = max(self.minimumSizeHint().width(), int(main_window.width() * VIEWER_OPEN_WIDTH_RATIO))
-        main_window.resizeDocks([self], [width], QtCore.Qt.Orientation.Horizontal)
+        width = max(
+            self.minimumSizeHint().width(),
+            int(main_window.width() * VIEWER_OPEN_WIDTH_RATIO),
+        )
+        main_window.resizeDocks(
+            [self], [width], QtCore.Qt.Orientation.Horizontal
+        )

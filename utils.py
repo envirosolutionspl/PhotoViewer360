@@ -1,7 +1,7 @@
 import datetime
 from typing import List, Dict, Any
 import json
-import os 
+import os
 import platform
 import importlib
 import processing
@@ -35,9 +35,21 @@ from qgis.core import (
 # from qgis.utils import iface
 
 from qgis.PyQt.QtWidgets import QMessageBox, QWidget
-from qgis.PyQt.QtGui import QIcon, QColor, QSurfaceFormat, QColorSpace, QPalette, QPixmap, QPainter
+from qgis.PyQt.QtGui import (
+    QIcon,
+    QColor,
+    QSurfaceFormat,
+    QColorSpace,
+    QPalette,
+    QPixmap,
+    QPainter,
+)
 from qgis.PyQt.QtSvg import QSvgRenderer
-from qgis.PyQt.QtNetwork import QNetworkReply, QNetworkRequest, QNetworkAccessManager 
+from qgis.PyQt.QtNetwork import (
+    QNetworkReply,
+    QNetworkRequest,
+    QNetworkAccessManager,
+)
 from .constants import (
     I18N_CONTEXT,
     TIMEOUT_MS,
@@ -54,19 +66,20 @@ from .constants import (
     REDIRECT_POLICY_NAME,
     REDIRECT_POLICY_NO_LESS_SAFE,
     DEFAULT_REDIRECT_POLICY,
-    MSG_FILE_WRITE_ERROR, 
-    MSG_DOWNLOAD_CANCELED, 
-    MSG_EMPTY_CONTENT, 
-    MSG_JSON_DECODE_ERROR, 
-    MSG_HTTP_ERROR, 
-    MSG_TIMEOUT, 
+    MSG_FILE_WRITE_ERROR,
+    MSG_DOWNLOAD_CANCELED,
+    MSG_EMPTY_CONTENT,
+    MSG_JSON_DECODE_ERROR,
+    MSG_HTTP_ERROR,
+    MSG_TIMEOUT,
     MSG_NETWORK_ERROR,
-    MSG_NO_CONNECTION
+    MSG_NO_CONNECTION,
 )
 from functools import partial
 import lxml.etree as ET
 
 from . import PLUGIN_NAME
+
 
 class TranslationUtils:
     """Tłumaczenia Qt; kontekst: constants.I18N_CONTEXT (zgodny z .ts)."""
@@ -76,12 +89,12 @@ class TranslationUtils:
         """Zwraca przetłumaczony tekst (QCoreApplication.translate)."""
         return QCoreApplication.translate(I18N_CONTEXT, message)
 
+
 class LayersUtils:
-    
     @staticmethod
     def pointToCrs(point, project, dest_crs):
         """zamiana układu na wybrany układ"""
-        crsDest = QgsCoordinateReferenceSystem(f'EPSG:{dest_crs}')
+        crsDest = QgsCoordinateReferenceSystem(f"EPSG:{dest_crs}")
         xform = QgsCoordinateTransform(project.crs(), crsDest, project)
         return xform.transform(point)
 
@@ -91,12 +104,12 @@ class LayersUtils:
         proc = processing.run(
             "native:reprojectlayer",
             {
-                'INPUT': layer,
-                'TARGET_CRS': QgsCoordinateReferenceSystem(f'EPSG:{dest_crs}'),
-                'OUTPUT': 'TEMPORARY_OUTPUT'
-            }
+                "INPUT": layer,
+                "TARGET_CRS": QgsCoordinateReferenceSystem(f"EPSG:{dest_crs}"),
+                "OUTPUT": "TEMPORARY_OUTPUT",
+            },
         )
-        return proc['OUTPUT']
+        return proc["OUTPUT"]
 
     @staticmethod
     def createPointsFromPointLayer(layer):
@@ -136,24 +149,22 @@ class LayersUtils:
                 punktyList.append(bbox.center())
             else:
                 params = {
-                    'TYPE': 0,
-                    'EXTENT': bbox,
-                    'HSPACING': density,
-                    'VSPACING': density,
-                    'HOVERLAY': 0,
-                    'VOVERLAY': 0,
-                    'CRS': QgsCoordinateReferenceSystem('EPSG:2180'),
-                    'OUTPUT': 'memory:TEMPORARY_OUTPUT'
+                    "TYPE": 0,
+                    "EXTENT": bbox,
+                    "HSPACING": density,
+                    "VSPACING": density,
+                    "HOVERLAY": 0,
+                    "VOVERLAY": 0,
+                    "CRS": QgsCoordinateReferenceSystem("EPSG:2180"),
+                    "OUTPUT": "memory:TEMPORARY_OUTPUT",
                 }
                 proc = processing.run("qgis:creategrid", params)
-                punkty = proc['OUTPUT']
-
+                punkty = proc["OUTPUT"]
 
                 for pointFeat in punkty.getFeatures():
                     point = pointFeat.geometry().asPoint()
                     if geom.contains(point):
                         punktyList.append(point)
-
 
                 # dodanie werteksów poligonu
                 # uproszczenie geometrii
@@ -161,7 +172,7 @@ class LayersUtils:
                 for point in geom2.vertices():
                     punktyList.append(point)
         return punktyList
-    
+
     @staticmethod
     def removeLayer(project, canvas, layer_id):
         layer = project.mapLayer(layer_id)
@@ -169,21 +180,25 @@ class LayersUtils:
             project.removeMapLayer(layer_id)
             canvas.refresh()
 
+
 class FilterUtils:
-    
     @staticmethod
     def onlyNewest(data_file_list):
         """filtruje listę tylko do najnowszych plików według arkuszy"""
         updated_dict = {}
         for data_file in data_file_list:
-            godlo = data_file.get('godlo')
-            aktualnosc = data_file.get('aktualnosc')
-            if godlo not in updated_dict or aktualnosc > updated_dict[godlo].get('aktualnosc'):
+            godlo = data_file.get("godlo")
+            aktualnosc = data_file.get("aktualnosc")
+            if godlo not in updated_dict or aktualnosc > updated_dict[
+                godlo
+            ].get("aktualnosc"):
                 updated_dict[godlo] = data_file
         return list(updated_dict.values())
 
     @staticmethod
-    def removeDuplicatesFromListOfDicts(dict_list: List[Dict[Any, Any]]) -> List[Dict[Any, Any]]:
+    def removeDuplicatesFromListOfDicts(
+        dict_list: List[Dict[Any, Any]],
+    ) -> List[Dict[Any, Any]]:
         seen = set()
         unique_dict_list = []
         for _dict in dict_list:
@@ -193,8 +208,8 @@ class FilterUtils:
                 unique_dict_list.append(_dict)
         return unique_dict_list
 
+
 class FileUtils:
-    
     @staticmethod
     def openFile(filename):
         """otwiera folder/plik niezależnie od systemu operacyjnego"""
@@ -202,27 +217,31 @@ class FileUtils:
             os.startfile(filename)
         else:
             import subprocess
+
             opener = "open" if sys.platform == "darwin" else "xdg-open"
             subprocess.call([opener, filename])
 
-
     @staticmethod
     def createReport(file_path, headers, obj_list, file_name_from_url=True):
-        file_path = f'{file_path}_{datetime.datetime.now().strftime("%Y%m%d%H%M%S")}.txt'
+        file_path = f"{file_path}_{datetime.datetime.now():%Y%m%d%H%M%S}.txt"
         if file_name_from_url:
-            obj_list = [{**obj, 'url': obj.get('url', '').split('/')[-1]} for obj in obj_list]
+            obj_list = [
+                {**obj, "url": obj.get("url", "").split("/")[-1]}
+                for obj in obj_list
+            ]
         valid_headers = {
-            header: key for header, key in headers.items() 
+            header: key
+            for header, key in headers.items()
             if any(key in obj for obj in obj_list)
         }
-        with open(file_path, 'w') as report_file:
-            report_file.write(','.join(valid_headers.keys()) + '\n')
+        with open(file_path, "w") as report_file:
+            report_file.write(",".join(valid_headers.keys()) + "\n")
             for obj in obj_list:
-                row = [str(obj.get(key, '')) for key in valid_headers.values()]
-                report_file.write(','.join(row) + '\n')
+                row = [str(obj.get(key, "")) for key in valid_headers.values()]
+                report_file.write(",".join(row) + "\n")
+
 
 class MessageUtils:
-
     @staticmethod
     def pushMessageBoxCritical(parent, title: str, message: str):
         msg_box = QMessageBox(parent)
@@ -231,7 +250,7 @@ class MessageUtils:
         msg_box.setText(message)
         msg_box.setStandardButtons(QMessageBox.StandardButton.Ok)
 
-        if hasattr(parent, 'plugin_icon'):
+        if hasattr(parent, "plugin_icon"):
             msg_box.setWindowIcon(QIcon(parent.plugin_icon))
 
         msg_box.exec()
@@ -244,7 +263,7 @@ class MessageUtils:
         msg_box.setText(message)
         msg_box.setStandardButtons(QMessageBox.StandardButton.Ok)
 
-        if hasattr(parent, 'plugin_icon'):
+        if hasattr(parent, "plugin_icon"):
             msg_box.setWindowIcon(QIcon(parent.plugin_icon))
 
         msg_box.exec()
@@ -257,7 +276,7 @@ class MessageUtils:
         msg_box.setText(message)
         msg_box.setStandardButtons(QMessageBox.StandardButton.Ok)
 
-        if hasattr(parent, 'plugin_icon'):
+        if hasattr(parent, "plugin_icon"):
             msg_box.setWindowIcon(QIcon(parent.plugin_icon))
 
         msg_box.exec()
@@ -269,8 +288,7 @@ class MessageUtils:
         msg_box.setWindowTitle(title)
         msg_box.setText(message)
         msg_box.setStandardButtons(
-            QMessageBox.StandardButton.Yes or
-            QMessageBox.StandardButton.No
+            QMessageBox.StandardButton.Yes or QMessageBox.StandardButton.No
         )
 
         result = msg_box.exec()
@@ -279,90 +297,106 @@ class MessageUtils:
     @staticmethod
     def pushMessage(iface, message: str) -> None:
         iface.messageBar().pushMessage(
-            TranslationUtils.tr('Information'),
+            TranslationUtils.tr("Information"),
             message,
             level=Qgis.MessageLevel.Info,
-            duration=10
+            duration=10,
         )
-    
+
     @staticmethod
     def pushSuccess(iface, message: str) -> None:
         iface.messageBar().pushMessage(
-            TranslationUtils.tr('Success'),
+            TranslationUtils.tr("Success"),
             message,
             level=Qgis.MessageLevel.Success,
-            duration=10
+            duration=10,
         )
 
     @staticmethod
     def pushWarning(iface, message: str) -> None:
         iface.messageBar().pushMessage(
-            TranslationUtils.tr('Warning'),
+            TranslationUtils.tr("Warning"),
             message,
             level=Qgis.MessageLevel.Warning,
-            duration=10
+            duration=10,
         )
 
     @staticmethod
     def pushCritical(iface, message: str) -> None:
         iface.messageBar().pushMessage(
-            TranslationUtils.tr('Error'),
+            TranslationUtils.tr("Error"),
             message,
             level=Qgis.MessageLevel.Critical,
-            duration=10
+            duration=10,
         )
 
     @staticmethod
     def pushLogInfo(message: str) -> None:
         QgsMessageLog.logMessage(
-            message,
-            tag=PLUGIN_NAME,
-            level=Qgis.MessageLevel.Info
+            message, tag=PLUGIN_NAME, level=Qgis.MessageLevel.Info
         )
 
     @staticmethod
     def pushLogWarning(message: str) -> None:
         QgsMessageLog.logMessage(
-            message,
-            tag=PLUGIN_NAME,
-            level=Qgis.MessageLevel.Warning
+            message, tag=PLUGIN_NAME, level=Qgis.MessageLevel.Warning
         )
 
     @staticmethod
     def pushLogCritical(message: str) -> None:
         QgsMessageLog.logMessage(
-            message,
-            tag=PLUGIN_NAME,
-            level=Qgis.MessageLevel.Critical
+            message, tag=PLUGIN_NAME, level=Qgis.MessageLevel.Critical
         )
 
+
 class ThemeUtils:
-    """Wspólne dla okien wtyczki (okno główne, okno QGIS Feed): motyw jasny/ciemny i logo."""
+    """
+    Wspólne dla okien wtyczki (okno główne, okno QGIS Feed):
+    motyw jasny/ciemny i logo.
+    """
 
     PLUGIN_DIR = os.path.dirname(__file__)
 
     @staticmethod
     def isDarkTheme():
         """Ciemny motyw QGIS (np. Night Mapping) albo ciemna paleta systemu."""
-        name = ''
+        name = ""
         try:
-            name = (QgsApplication.themeName() or '').lower()
+            name = (QgsApplication.themeName() or "").lower()
         except AttributeError as e:
-            MessageUtils.pushLogCritical(f"Atrybut motywu jest niedostępny (AttributeError): {e}")
+            MessageUtils.pushLogCritical(
+                f"Atrybut motywu jest niedostępny (AttributeError): {e}"
+            )
         except RuntimeError as e:
-            MessageUtils.pushLogCritical(f"Aplikacja QGIS nie jest w pełni zainicjalizowana (RuntimeError): {e}")
+            MessageUtils.pushLogCritical(
+                "Aplikacja QGIS nie jest w pełni zainicjalizowana "
+                f"(RuntimeError): {e}"
+            )
         except TypeError as e:
-            MessageUtils.pushLogCritical(f"Nieoczekiwany typ danych przy pobieraniu motywu (TypeError): {e}")
+            MessageUtils.pushLogCritical(
+                "Nieoczekiwany typ danych przy pobieraniu motywu "
+                f"(TypeError): {e}"
+            )
         except Exception as e:
-            MessageUtils.pushLogCritical(f"Nieoczekiwany błąd ({type(e).__name__}): {e}")
+            MessageUtils.pushLogCritical(
+                f"Nieoczekiwany błąd ({type(e).__name__}): {e}"
+            )
 
-        if 'night' in name or 'dark' in name:
+        if "night" in name or "dark" in name:
             return True
-        return QgsApplication.palette().color(QPalette.ColorRole.Window).lightness() < 128
+        return (
+            QgsApplication.palette()
+            .color(QPalette.ColorRole.Window)
+            .lightness()
+            < 128
+        )
 
     @staticmethod
     def repolishAll(window):
-        """Pełne przeliczenie stylu okna i wszystkich jego widgetów (po zmianie właściwości "theme")."""
+        """
+        Pełne przeliczenie stylu okna i wszystkich
+        jego widgetów (po zmianie właściwości "theme").
+        """
         for widget in [window] + window.findChildren(QWidget):
             widget.style().unpolish(widget)
             widget.style().polish(widget)
@@ -370,12 +404,17 @@ class ThemeUtils:
 
     @staticmethod
     def setLogo(label, filename, height):
-        """Wstawia logo z images/ do etykiety, w skali ekranu (bez rozpikselowania przy 125-150%)."""
-        pix = QPixmap(os.path.join(ThemeUtils.PLUGIN_DIR, 'images', filename))
+        """
+        Wstawia logo z images/ do etykiety, w
+        skali ekranu (bez rozpikselowania przy 125-150%).
+        """
+        pix = QPixmap(os.path.join(ThemeUtils.PLUGIN_DIR, "images", filename))
         if pix.isNull():
             return
         dpr = label.devicePixelRatioF()
-        pix = pix.scaledToHeight(int(height * dpr), Qt.TransformationMode.SmoothTransformation)
+        pix = pix.scaledToHeight(
+            int(height * dpr), Qt.TransformationMode.SmoothTransformation
+        )
         pix.setDevicePixelRatio(dpr)
         label.setScaledContents(False)
         label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -383,19 +422,26 @@ class ThemeUtils:
 
     @staticmethod
     def tintedIcon(filename, color, size, dpr=1.0):
-        """Ikona SVG z images/ przemalowana na podany kolor (currentColor i kolory wpisane na sztywno),
-        wyrenderowana w skali ekranu - ostra przy 125-150%."""
-        path = os.path.join(ThemeUtils.PLUGIN_DIR, 'images', filename)
+        """
+        Ikona SVG z images/ przemalowana na podany kolor
+        (currentColor i kolory wpisane na sztywno),
+        wyrenderowana w skali ekranu - ostra przy 125-150%.
+        """
+        path = os.path.join(ThemeUtils.PLUGIN_DIR, "images", filename)
         try:
-            with open(path, 'r', encoding='utf-8') as svg_file:
+            with open(path, "r", encoding="utf-8") as svg_file:
                 svg = svg_file.read()
         except OSError as e:
-            MessageUtils.pushLogWarning(f"Nie można odczytać ikony {path} ({type(e).__name__}): {e}")
+            MessageUtils.pushLogWarning(
+                f"Nie można odczytać ikony {path} ({type(e).__name__}): {e}"
+            )
             return QIcon()
-        svg = svg.replace('currentColor', color)
-        svg = re.sub(r'(stroke|fill):#[0-9a-fA-F]{3,6}', r'\1:%s' % color, svg)
-        svg = re.sub(r'(stroke|fill)="#[0-9a-fA-F]{3,6}"', r'\1="%s"' % color, svg)
-        renderer = QSvgRenderer(QByteArray(svg.encode('utf-8')))
+        svg = svg.replace("currentColor", color)
+        svg = re.sub(r"(stroke|fill):#[0-9a-fA-F]{3,6}", r"\1:%s" % color, svg)
+        svg = re.sub(
+            r'(stroke|fill)="#[0-9a-fA-F]{3,6}"', r'\1="%s"' % color, svg
+        )
+        renderer = QSvgRenderer(QByteArray(svg.encode("utf-8")))
         pix = QPixmap(int(size * dpr), int(size * dpr))
         pix.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pix)
@@ -404,32 +450,36 @@ class ThemeUtils:
         pix.setDevicePixelRatio(dpr)
         return QIcon(pix)
 
-class NetworkUtils:
 
+class NetworkUtils:
     def __init__(self):
         self.manager = QNetworkAccessManager()
         self.manager.setProxy(QgsNetworkAccessManager.instance().proxy())
 
     def _handleReplyError(self, reply, url_str):
         """Centralna obsługa błędów sieciowych i HTTP"""
-        
+
         error_code = reply.error()
         error_str = reply.errorString()
-        
-        status_attr = self._getAttributeEnum(NETWORK_ATTRS['HTTP_STATUS'])
-        reason_attr = self._getAttributeEnum(NETWORK_ATTRS['HTTP_REASON'])
+
+        status_attr = self._getAttributeEnum(NETWORK_ATTRS["HTTP_STATUS"])
+        reason_attr = self._getAttributeEnum(NETWORK_ATTRS["HTTP_REASON"])
         timeout_err = self._getErrorEnum(ERR_TIMEOUT)
 
         http_status = reply.attribute(status_attr)
         http_reason = reply.attribute(reason_attr)
-        
+
         if http_status and http_status >= HTTP_ERROR_THRESHOLD:
-            return False, TranslationUtils.tr(MSG_HTTP_ERROR).format(http_status, http_reason)
-        
+            return False, TranslationUtils.tr(MSG_HTTP_ERROR).format(
+                http_status, http_reason
+            )
+
         if error_code == timeout_err:
             return False, TranslationUtils.tr(MSG_TIMEOUT).format(url_str)
-            
-        return False, TranslationUtils.tr(MSG_NETWORK_ERROR).format(error_str, url_str)
+
+        return False, TranslationUtils.tr(MSG_NETWORK_ERROR).format(
+            error_str, url_str
+        )
 
     def _hasErrorOccurred(self, reply):
         """Sprawdza czy wystąpił błąd w odpowiedzi"""
@@ -454,16 +504,22 @@ class NetworkUtils:
 
     def _setAttributes(self, request, timeout_ms):
         """Ustawia atrybuty zapytania"""
-        redirect_attr = self._getAttributeEnum(NETWORK_ATTRS['REDIRECT'])
+        redirect_attr = self._getAttributeEnum(NETWORK_ATTRS["REDIRECT"])
         if redirect_attr is not None:
-            redirect_policy_class = getattr(QNetworkRequest, REDIRECT_POLICY_NAME, QNetworkRequest)
-            redirect_policy = getattr(redirect_policy_class, REDIRECT_POLICY_NO_LESS_SAFE, DEFAULT_REDIRECT_POLICY)
+            redirect_policy_class = getattr(
+                QNetworkRequest, REDIRECT_POLICY_NAME, QNetworkRequest
+            )
+            redirect_policy = getattr(
+                redirect_policy_class,
+                REDIRECT_POLICY_NO_LESS_SAFE,
+                DEFAULT_REDIRECT_POLICY,
+            )
             request.setAttribute(redirect_attr, redirect_policy)
-        
-        timeout_attr = self._getAttributeEnum(NETWORK_ATTRS['TIMEOUT'])
+
+        timeout_attr = self._getAttributeEnum(NETWORK_ATTRS["TIMEOUT"])
         if timeout_attr is not None:
             request.setAttribute(timeout_attr, timeout_ms)
-            
+
     def fetchContent(self, url, params=None, timeout_ms=TIMEOUT_MS):
         q_url = QUrl(url)
         if params:
@@ -471,21 +527,21 @@ class NetworkUtils:
             for key, value in params.items():
                 query.addQueryItem(str(key), str(value))
             q_url.setQuery(query)
-            
+
         request = QNetworkRequest(q_url)
         self._setAttributes(request, timeout_ms)
-        
+
         blocking_request = QgsBlockingNetworkRequest()
         error_code = blocking_request.get(request)
         reply_content = blocking_request.reply()
-        
+
         if error_code != QgsBlockingNetworkRequest.ErrorCode.NoError:
             return self._handleReplyError(reply_content, url)
 
         raw_data = reply_content.content()
         if len(raw_data) == 0:
             return False, TranslationUtils.tr(MSG_EMPTY_CONTENT).format(url)
-            
+
         try:
             data = bytes(raw_data).decode(DEFAULT_ENCODING)
             return True, data
@@ -499,8 +555,10 @@ class NetworkUtils:
         try:
             return True, json.loads(result)
         except json.JSONDecodeError as e:
-            return False, TranslationUtils.tr(MSG_JSON_DECODE_ERROR).format(str(e))
-  
+            return False, TranslationUtils.tr(MSG_JSON_DECODE_ERROR).format(
+                str(e)
+            )
+
     def downloadFile(self, url, dest_path, obj=None, timeout_ms=TIMEOUT_MS):
         request = QNetworkRequest(QUrl(url))
         self._setAttributes(request, timeout_ms)
@@ -512,8 +570,10 @@ class NetworkUtils:
         event_loop = QEventLoop()
         reply = self.manager.get(request)
         try:
-            with open(dest_path, 'wb') as f:
-                reply.readyRead.connect(partial(self._handleReadyRead, reply, f))
+            with open(dest_path, "wb") as f:
+                reply.readyRead.connect(
+                    partial(self._handleReadyRead, reply, f)
+                )
                 reply.finished.connect(event_loop.quit)
 
                 self._loopForCancel(obj, reply, event_loop)
@@ -521,36 +581,41 @@ class NetworkUtils:
                 if reply.bytesAvailable() > 0:
                     f.write(reply.readAll().data())
         except IOError as e:
-            return False, TranslationUtils.tr(MSG_FILE_WRITE_ERROR).format(str(e))
-            
+            return False, TranslationUtils.tr(MSG_FILE_WRITE_ERROR).format(
+                str(e)
+            )
+
         return self._finilizeDownload(reply, url)
-    
+
     def _handleReadyRead(self, reply, file):
         if reply.bytesAvailable() > 0:
             file.write(reply.readAll().data())
 
     def _loopForCancel(self, obj, reply, event_loop):
         cancel_timer = QTimer()
-        cancel_timer.timeout.connect(lambda: reply.abort() if (obj and obj.isCanceled()) else None)
+        cancel_timer.timeout.connect(
+            lambda: reply.abort() if (obj and obj.isCanceled()) else None
+        )
         cancel_timer.start(CANCEL_CHECK_MS)
-        
+
         event_loop.exec()
 
         cancel_timer.stop()
-    
+
     def _finilizeDownload(self, reply, url):
         if self._hasErrorOccurred(reply):
             canceled_error = self._getErrorEnum(ERR_CANCELED)
             if reply.error() == canceled_error:
                 reply.deleteLater()
                 return False, TranslationUtils.tr(MSG_DOWNLOAD_CANCELED)
-            
+
             error_res = self._handleReplyError(reply, url)
             reply.deleteLater()
             return error_res
 
         reply.deleteLater()
         return True, True
+
 
 class ServiceAPI:
     def __init__(self, parent=None):
@@ -564,49 +629,60 @@ class ServiceAPI:
         attempt = 0
         while attempt <= MAX_ATTEMPTS:
             attempt += 1
-            is_success, result = self.network_utils.fetchContent(url, params=params, timeout_ms=TIMEOUT_MS * 2)
+            is_success, result = self.network_utils.fetchContent(
+                url, params=params, timeout_ms=TIMEOUT_MS * 2
+            )
             if is_success:
                 return True, result
             time.sleep(2)
         return False, TranslationUtils.tr("Connection attempt failed")
 
     def retreiveFile(self, url, destFolder, obj):
-        file_name = url.split('/')[-1]
-        if '?' in file_name:
-            file_name = (file_name.split('?')[-1].replace('=', '_')) + '.zip'
+        file_name = url.split("/")[-1]
+        if "?" in file_name:
+            file_name = (file_name.split("?")[-1].replace("=", "_")) + ".zip"
 
-        if 'Budynki3D' in url:
-            if 'LOD1' in url:
+        if "Budynki3D" in url:
+            if "LOD1" in url:
                 file_name = f"Budynki_3D_LOD1_{file_name}"
-            elif 'LOD2' in url:
+            elif "LOD2" in url:
                 file_name = f"Budynki_3D_LOD2_{file_name}"
 
-            if len(url.split('/')) == 9:
-                file_name = url.split('/')[6] + '_' + file_name
+            if len(url.split("/")) == 9:
+                file_name = url.split("/")[6] + "_" + file_name
 
-        elif 'PRG' in url:
+        elif "PRG" in url:
             file_name = f"PRG_{file_name}"
-        elif 'bdot10k' in url and 'Archiwum' not in url:
+        elif "bdot10k" in url and "Archiwum" not in url:
             file_name = f"bdot10k_{file_name}"
-        elif 'Archiwum' in url and 'bdot10k' in url:
-            file_name = "archiwalne_bdot10k_" + url.split('/')[5] + '_' + file_name
-        elif 'bdoo' in url:
-            file_name = "bdoo_" + 'rok' + url.split('/')[4] + '_' + file_name
-        elif 'ZestawieniaZbiorczeEGiB' in url:
-            file_name = "ZestawieniaZbiorczeEGiB_" + 'rok' + url.split('/')[4] + '_' + file_name
-        elif 'osnowa' in url:
+        elif "Archiwum" in url and "bdot10k" in url:
+            file_name = (
+                "archiwalne_bdot10k_" + url.split("/")[5] + "_" + file_name
+            )
+        elif "bdoo" in url:
+            file_name = "bdoo_" + "rok" + url.split("/")[4] + "_" + file_name
+        elif "ZestawieniaZbiorczeEGiB" in url:
+            file_name = (
+                "ZestawieniaZbiorczeEGiB_"
+                + "rok"
+                + url.split("/")[4]
+                + "_"
+                + file_name
+            )
+        elif "osnowa" in url:
             file_name = f"podstawowa_osnowa_{file_name}"
 
         path = os.path.join(destFolder, file_name)
         self.cleanupFile(path)
 
-        is_success, result = self.network_utils.downloadFile(url, path, obj=obj)
+        is_success, result = self.network_utils.downloadFile(
+            url, path, obj=obj
+        )
         if is_success:
             FileUtils.openFile(destFolder)
             return True, True
         self.cleanupFile(path)
         return False, result
-
 
     def getAllLayers(self, url, service="WMS"):
         # Poprawne parametry GetCapabilities
@@ -623,7 +699,9 @@ class ServiceAPI:
         # Parsowanie XML
         parser = ET.XMLParser(recover=True)
         try:
-            root = ET.fromstring(payload.encode(DEFAULT_ENCODING), parser=parser)
+            root = ET.fromstring(
+                payload.encode(DEFAULT_ENCODING), parser=parser
+            )
         except Exception:
             # gdyby serwer odesłał już bytes w UTF-8
             root = ET.fromstring(payload, parser=parser)
@@ -632,7 +710,9 @@ class ServiceAPI:
         #    lxml: root.nsmap może mieć None dla domyślnego ns
         ns_uri = None
         try:
-            ns_uri = root.nsmap.get(None)  # domyślna przestrzeń nazw, np. 'http://www.opengis.net/wms'
+            ns_uri = root.nsmap.get(
+                None
+            )  # domyślna przestrzeń nazw, np. 'http://www.opengis.net/wms'
         except AttributeError:
             ns_uri = None  # brak nsmap -> brak przestrzeni nazw
 
@@ -641,7 +721,10 @@ class ServiceAPI:
         if ns_uri:
             # XPath: tylko 'Layer' mające 'Name' -> bierzemy 'Layer/Name'
             ns = {"wms": ns_uri}
-            names = root.xpath(".//wms:Capability//wms:Layer[wms:Name]/wms:Name", namespaces=ns)
+            names = root.xpath(
+                ".//wms:Capability//wms:Layer[wms:Name]/wms:Name",
+                namespaces=ns,
+            )
             layers = [el.text for el in names if el is not None and el.text]
         else:
             # Bez przestrzeni nazw – klasyczne ścieżki
@@ -660,15 +743,16 @@ class ServiceAPI:
 
         return unique_layers
 
-
-
     def checkInternetConnection(self):
         # próba połączenia z serwerem np. gugik
-        is_success, _ = self.network_utils.fetchContent(ULDK_URL, timeout_ms=TIMEOUT_MS)
+        is_success, _ = self.network_utils.fetchContent(
+            ULDK_URL, timeout_ms=TIMEOUT_MS
+        )
         if not is_success and self.iface:
-            MessageUtils.pushWarning(self.iface, TranslationUtils.tr(MSG_NO_CONNECTION))
+            MessageUtils.pushWarning(
+                self.iface, TranslationUtils.tr(MSG_NO_CONNECTION)
+            )
         return is_success
-
 
     def cleanupFile(self, path):
         if os.path.exists(path):
@@ -677,19 +761,25 @@ class ServiceAPI:
             except PermissionError:
                 MessageUtils.pushLogWarning(
                     TranslationUtils.tr(
-                        "Failed to delete file {path} – file is in use by another process"
+                        "Failed to delete file {path} – "
+                        "file is in use by another process"
                     ).format(path=path)
                 )
             except OSError as e:
                 MessageUtils.pushLogWarning(
-                    TranslationUtils.tr("Error deleting file {path}: {err}").format(path=path, err=e)
+                    TranslationUtils.tr(
+                        "Error deleting file {path}: {err}"
+                    ).format(path=path, err=e)
                 )
 
-class ParsingUtils:
 
+class ParsingUtils:
     @staticmethod
     def getSafelyFloat(value):
-        """Konwertuje wartość na float, obsługując przecinki i jednostki (np. '1.00 m')."""
+        """
+        Konwertuje wartość na float, obsługując
+        przecinki i jednostki (np. '1.00 m').
+        """
         if value is None:
             return 0.0
 
@@ -699,7 +789,7 @@ class ParsingUtils:
         if not isinstance(value, str):
             return 0.0
 
-        val_clean = value.replace(',', '.')
+        val_clean = value.replace(",", ".")
 
         try:
             parts = val_clean.split()
@@ -708,34 +798,40 @@ class ParsingUtils:
             val_numeric_candidate = parts[0]
         except IndexError:
             MessageUtils.pushLogWarning(
-                TranslationUtils.tr("Error converting value to float: {value}").format(value=value)
+                TranslationUtils.tr(
+                    "Error converting value to float: {value}"
+                ).format(value=value)
             )
             return 0.0
         try:
             return float(val_numeric_candidate)
         except ValueError:
             MessageUtils.pushLogWarning(
-                TranslationUtils.tr("Error converting value to float: {value}").format(value=value)
+                TranslationUtils.tr(
+                    "Error converting value to float: {value}"
+                ).format(value=value)
             )
             return 0.0
         except TypeError:
             MessageUtils.pushLogWarning(
-                TranslationUtils.tr("Error converting value to float: {value}").format(value=value)
+                TranslationUtils.tr(
+                    "Error converting value to float: {value}"
+                ).format(value=value)
             )
             return 0.0
 
-class VersionUtils:
 
+class VersionUtils:
     @staticmethod
     def isCompatibleQtVersion(cur_version, tar_version):
         return cur_version.startswith(QT_VER[tar_version])
-    
+
     @staticmethod
     def platformOperatingSystem():
-        """ 
+        """
         Sprawdza na jakim systemie operacyjnym uruchomiono wtyczkę
-        
-        :returns: Zwraca: "windows" lub "linux" lub "darwin" 
+
+        :returns: Zwraca: "windows" lub "linux" lub "darwin"
         :rtype: str
         """
         return platform.system().lower()
@@ -744,15 +840,19 @@ class VersionUtils:
     def addLocalLibPath(path, force=False):
         """
         Dodaje do zmiennych środowiskowych lokalizację folderu z modułami.
-        Parametr force pozwala na wymuszenie pierwszeństwa modułów lokalnych nad wbudowanymi. 
-        W przypadku wybiórczego dodawania modułów zaleca się umieszczanie modułów w osobnych folderach.
+        Parametr force pozwala na wymuszenie pierwszeństwa
+        modułów lokalnych nad wbudowanymi.
+        W przypadku wybiórczego dodawania modułów zaleca się
+        umieszczanie modułów w osobnych folderach.
 
         :param path: Ścieżka do folderu zawierającego moduły
         :type path: str
 
-        :param force: Wartość True powoduje dodanie lokalnej lokalizacji w kolejce przed modułami wbudowanymi.
-                      False dodaje moduł na końcu kolejki. Wtedy lokalne foldery brane są pod uwagę tylko wtedy,
-                      gdy importer nie znajdzie modułu w swoich zasobach.  
+        :param force: Wartość True powoduje dodanie lokalnej lokalizacji
+                      w kolejce przed modułami wbudowanymi.
+                      False dodaje moduł na końcu kolejki. Wtedy lokalne
+                      foldery brane są pod uwagę tylko wtedy,
+                      gdy importer nie znajdzie modułu w swoich zasobach.
         :type force: bool
 
         :returns: Zwraca False jeśli folder path nie istnieje
@@ -769,19 +869,26 @@ class VersionUtils:
                 sys.path.append(lib_path)
         else:
             MessageUtils.pushLogWarning(
-                TranslationUtils.tr("Could not add local module for given location: {path}").format(path=lib_path)
+                TranslationUtils.tr(
+                    "Could not add local module for given location: {path}"
+                ).format(path=lib_path)
             )
             return False
         return True
 
+
 class QtCompat:
-    """Zbiór pomocniczych metod do sprawdzania dostępności atrybutów/enumów Qt."""
+    """
+    Zbiór pomocniczych metod do sprawdzania
+    dostępności atrybutów/enumów Qt.
+    """
 
     @staticmethod
     def alignmentLeftVcenter(QtClass):
         if hasattr(QtClass, "AlignmentFlag"):
             return (
-                QtClass.AlignmentFlag.AlignLeft | QtClass.AlignmentFlag.AlignVCenter
+                QtClass.AlignmentFlag.AlignLeft
+                | QtClass.AlignmentFlag.AlignVCenter
             )
         return QtClass.AlignLeft | QtClass.AlignVCenter
 
@@ -814,7 +921,6 @@ class QtCompat:
         if hasattr(qtwidgets_module.QMessageBox, "ButtonRole"):
             return qtwidgets_module.QMessageBox.ButtonRole.ResetRole
         return qtwidgets_module.QMessageBox.ResetRole
-
 
     @staticmethod
     def qsizepolicyExpanding(qtwidgets_module):
@@ -905,12 +1011,16 @@ class QtCompat:
     @staticmethod
     def setSurfaceFormatColorSpaceSrgb(surface_format):
         if hasattr(QSurfaceFormat, "ColorSpace"):
-            surface_format.setColorSpace(QSurfaceFormat.ColorSpace.sRGBColorSpace)
+            surface_format.setColorSpace(
+                QSurfaceFormat.ColorSpace.sRGBColorSpace
+            )
         else:
             if hasattr(QColorSpace, "sRgb"):
                 surface_format.setColorSpace(QColorSpace.sRgb())
             else:
-                surface_format.setColorSpace(QColorSpace(QColorSpace.NamedColorSpace.SRgb))
+                surface_format.setColorSpace(
+                    QColorSpace(QColorSpace.NamedColorSpace.SRgb)
+                )
 
     @staticmethod
     def qnetworkRequestAttributeEnum(attr_name):
@@ -923,22 +1033,27 @@ class QtCompat:
         if hasattr(QNetworkReply, "NetworkError"):
             return getattr(QNetworkReply.NetworkError, attr_name, None)
         return None
-    
+
     @staticmethod
     def importQtOpenGLWidgetsQOpenGLWidget():
         if VersionUtils.isCompatibleQtVersion(QT_VERSION_STR, 6):
-            if importlib.util.find_spec("qgis.PyQt.QtOpenGLWidgets") is not None:
+            if (
+                importlib.util.find_spec("qgis.PyQt.QtOpenGLWidgets")
+                is not None
+            ):
                 return importlib.import_module("qgis.PyQt.QtOpenGLWidgets")
             return importlib.import_module("PyQt6.QtOpenGLWidgets")
         else:
             return importlib.import_module("qgis.PyQt.QtWidgets")
-    
-class OpenGLUtils:
 
+
+class OpenGLUtils:
     @staticmethod
     def setDefaultQSurfaceFormat():
         format = QSurfaceFormat()
-        format.setProfile(QSurfaceFormat.OpenGLContextProfile.CompatibilityProfile)
+        format.setProfile(
+            QSurfaceFormat.OpenGLContextProfile.CompatibilityProfile
+        )
         QtCompat.setSurfaceFormatColorSpaceSrgb(format)
         return format
 
@@ -974,7 +1089,9 @@ class QgsMapUtils(object):
                     )
                     x = projPoint.x()
                     y = projPoint.y()
-                    # rect = QgsRectangle(x*0.99998, y*0.99998, x*1.00002, y*1.00002) # zakres zoom w przypadku przybliżenia do punktu
+                    # zakres zoom w przypadku przybliżenia do punktu
+                    # rect = QgsRectangle(x*0.99998, y*0.99998,
+                    #                     x*1.00002, y*1.00002)
                     rect = QgsRectangle(x, y, x, y)
                     canvas.setExtent(rect)
                     canvas.refresh()
