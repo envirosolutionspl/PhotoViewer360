@@ -15,11 +15,12 @@ from ..constants import (
     ANIMATION_TURN_LEFT,
     ANIMATION_TURN_RIGHT,
     ANIMATION_ZOOM_IN,
-    ANIMATION_ZOOM_OUT
+    ANIMATION_ZOOM_OUT,
 )
 
-class ViewerAnimation():
-    """ Klasa obsługująca obracanie widoku 3D za pomocą przycisków """
+
+class ViewerAnimation:
+    """Klasa obsługująca obracanie widoku 3D za pomocą przycisków"""
 
     def __init__(self):
         self._kierunek_obrotu = ANIMATION_DEFAULT
@@ -34,7 +35,7 @@ class ViewerAnimation():
         self._timer.start(int(1000 / ANIMATION_SLEEP_FPS))
 
         self._viewer_widget = None
-      
+
     def connectWidgetToViewerAnimation(self, viewer_widget):
         self._viewer_widget = viewer_widget
 
@@ -84,22 +85,23 @@ class ViewerAnimation():
         Oblicza nową prędkość obrotu dla animacji
 
         Parameters:
-            kierunek - kierunek obrotu 
+            kierunek - kierunek obrotu
         Return:
             float - nowa prędkość
         """
         if kierunek != ANIMATION_STOP and abs(predkosc) < ANIMATION_MAX_SPEED:
             predkosc += ANIMATION_ACCELERATION_FACTOR * kierunek
         elif predkosc != 0.0:
-            predkosc -= ANIMATION_DECELERATION_FACTOR * predkosc/abs(predkosc)
+            predkosc -= (
+                ANIMATION_DECELERATION_FACTOR * predkosc / abs(predkosc)
+            )
             if abs(predkosc) < ANIMATION_DECELERATION_FACTOR:
                 predkosc = 0.0
-        
+
         return predkosc
 
-
     def viewAnimation(self):
-        """ Obliczenia prędkości obrotu i wyzwala aktualizację OpenGL """
+        """Obliczenia prędkości obrotu i wyzwala aktualizację OpenGL"""
 
         self._predkosc_obrotu = self.countRotationSpeed(
             self._kierunek_obrotu, self._predkosc_obrotu
