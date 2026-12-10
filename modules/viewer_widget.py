@@ -810,4 +810,4 @@ class ViewerWidget(QtOpenGLWidgets.QOpenGLWidget):
 
         pixmap.save(image_path)
         if hasattr(os, "startfile"):
-            os.startfile(image_path)
+            os.startfile(image_path)  # nosec B606

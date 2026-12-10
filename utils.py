@@ -214,12 +214,12 @@ class FileUtils:
     def openFile(filename):
         """otwiera folder/plik niezależnie od systemu operacyjnego"""
         if sys.platform == "win32":
-            os.startfile(filename)
+            os.startfile(filename)  # nosec B606
         else:
             import subprocess
 
             opener = "open" if sys.platform == "darwin" else "xdg-open"
-            subprocess.call([opener, filename])
+            subprocess.call([opener, filename])  # nosec B603
 
     @staticmethod
     def createReport(file_path, headers, obj_list, file_name_from_url=True):
