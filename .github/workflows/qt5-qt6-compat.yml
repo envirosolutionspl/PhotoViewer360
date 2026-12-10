@@ -8,6 +8,9 @@ on:
       - ".github/workflows/qt5-qt6-compat.yml"
   workflow_dispatch:
 
+env:
+  PLUGIN: PhotoViewer360
+  EXCLUDE: ".github .gitignore .gitattributes test tests docs scripts"
 
 jobs:
   qt5-qt6-compat:
@@ -17,14 +20,41 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Prepare plugin files (like ZIP)
+        shell: bash
+        run: |
+          pkg="$RUNNER_TEMP/zip/$PLUGIN"
+          mkdir -p "$pkg"
+          for f in * .[!.]*; do
+            [ -e "$f" ] || continue
+            case " .git $EXCLUDE " in *" $f "*) continue ;; esac
+            cp -a "$f" "$pkg/"
+          done
+          find "$pkg" -name __pycache__ -type d -prune -exec rm -rf {} +
+          find "$pkg" -type f \( -name '*.pyc' -o -name '*.ts' \) -delete
+
       - name: Generate readable report (with dry run flag)
-        run: /usr/local/bin/pyqt5_to_pyqt6.py --dry_run --logfile "$GITHUB_WORKSPACE/qt5_qt6_report.log" .
-      
+        shell: bash
+        run: |
+          rc=0
+          /usr/local/bin/pyqt5_to_pyqt6.py "$RUNNER_TEMP/zip" --dry_run \
+            > "$GITHUB_WORKSPACE/qt5_qt6_report.log" 2>&1 || rc=$?
+          echo "$rc" > "$GITHUB_WORKSPACE/qt5_qt6_rc.txt"
+
       - name: Show report in GH Actions interface
-        run: tail -n +2 "$GITHUB_WORKSPACE/qt5_qt6_report.log" >> "$GITHUB_STEP_SUMMARY"
+        if: always()
+        shell: bash
+        run: sed "s|$RUNNER_TEMP/zip/||g" "$GITHUB_WORKSPACE/qt5_qt6_report.log" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Real job status
-        run: /usr/local/bin/pyqt5_to_pyqt6.py .
+        shell: bash
+        run: |
+          rc=$(cat "$GITHUB_WORKSPACE/qt5_qt6_rc.txt")
+          if [ "$rc" -ne 0 ] || grep -qE '^/[^:]+:[0-9]+:[0-9]+[[:space:]]+-[[:space:]]+.+$' "$GITHUB_WORKSPACE/qt5_qt6_report.log"; then
+            echo "::error title=Qt6::Niezgodne z Qt6 (NOT_COMPATIBLE)"
+            exit 1
+          fi
+          echo "Zgodna z Qt6 (COMPATIBLE)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload report artifact when failure appears
         if: failure()

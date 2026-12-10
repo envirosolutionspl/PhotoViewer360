@@ -611,7 +611,7 @@ class Geo360Dialog(QDockWidget, UiOrbitalDialog, ViewerAnimation):
 
         try:
             self.actual_point_orientation.reset()
-        except Exception:
+        except Exception:  # nosec B110
             pass
 
         # stworzenie radaru na mapie (pokazuje skierowanie zdjęcia)

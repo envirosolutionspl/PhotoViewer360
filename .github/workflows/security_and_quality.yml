@@ -9,6 +9,14 @@ on:
 permissions:
   contents: read
 
+env:
+  PLUGIN: PhotoViewer360
+  EXCLUDE: ".github .gitignore .gitattributes test tests docs scripts"
+  # Domyslnie wlaczone reguly strony (QGIS-Plugins-Website, management/commands/data/*_rules.json, stan na 30.11.2026)
+  BANDIT_TESTS: "B101,B102,B103,B104,B105,B106,B107,B108,B110,B111,B112,B113,B201,B202,B301,B302,B303,B304,B305,B306,B307,B308,B310,B311,B312,B313,B314,B315,B316,B317,B318,B319,B320,B321,B323,B324,B401,B402,B403,B405,B406,B407,B408,B409,B412,B413,B501,B502,B503,B504,B505,B506,B507,B508,B509,B601,B602,B603,B604,B605,B606,B607,B608,B609,B610,B611,B612,B613,B614,B615,B701,B702,B703,B704"
+  FLAKE8_SELECT: "C901,E101,E711,E712,E713,E714,E721,E722,E731,E741,E742,E743,E901,E902,E999,F402,F403,F404,F405,F811,F821,F822,F823,F831,F901,W605"
+  SECRETS_DISABLED_PLUGINS: "IPPublicDetector"
+
 jobs:
   flake8:
     runs-on: ubuntu-latest
@@ -22,9 +30,30 @@ jobs:
       - name: Install dependencies
         run: python -m pip install flake8
 
+      - name: Prepare plugin files (like ZIP)
+        run: |
+          pkg="$RUNNER_TEMP/zip/$PLUGIN"
+          mkdir -p "$pkg"
+          for f in * .[!.]*; do
+            [ -e "$f" ] || continue
+            case " .git $EXCLUDE " in *" $f "*) continue ;; esac
+            cp -a "$f" "$pkg/"
+          done
+          find "$pkg" -name __pycache__ -type d -prune -exec rm -rf {} +
+          find "$pkg" -type f \( -name '*.pyc' -o -name '*.ts' \) -delete
+
       - name: Run flake8
-        run: flake8 --config=.flake8 --extend-exclude=libs . > "$RUNNER_TEMP/flake8.txt"
-      
+        run: |
+          root="$RUNNER_TEMP/zip"
+          mapfile -d '' files < <(find "$root" -name '*.py' -print0)
+          config=()
+          [ -f "$root/$PLUGIN/.flake8" ] && config=(--config "$root/$PLUGIN/.flake8")
+          rc=0
+          flake8 --max-line-length=120 "${config[@]}" --select "$FLAKE8_SELECT" "${files[@]}" \
+            > "$RUNNER_TEMP/flake8.txt" 2>&1 || rc=$?
+          sed -i "s|$root/||g" "$RUNNER_TEMP/flake8.txt"
+          exit $rc
+
       - name: Create flake8's report
         uses: actions/upload-artifact@v4
         if: always()
@@ -34,7 +63,11 @@ jobs:
 
       - name: Show report
         if: always()
-        run: cat "$RUNNER_TEMP/flake8.txt" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          # Pelny raport jest w artefakcie flake8-report
+          head -n 500 "$RUNNER_TEMP/flake8.txt" >> "$GITHUB_STEP_SUMMARY"
+          lines=$(wc -l < "$RUNNER_TEMP/flake8.txt")
+          [ "$lines" -le 500 ] || echo "... i jeszcze $((lines - 500)) linii w artefakcie flake8-report" >> "$GITHUB_STEP_SUMMARY"
 
   bandit:
     runs-on: ubuntu-latest
@@ -48,9 +81,29 @@ jobs:
       - name: Install dependencies
         run: python -m pip install bandit
 
+      - name: Prepare plugin files (like ZIP)
+        run: |
+          pkg="$RUNNER_TEMP/zip/$PLUGIN"
+          mkdir -p "$pkg"
+          for f in * .[!.]*; do
+            [ -e "$f" ] || continue
+            case " .git $EXCLUDE " in *" $f "*) continue ;; esac
+            cp -a "$f" "$pkg/"
+          done
+          find "$pkg" -name __pycache__ -type d -prune -exec rm -rf {} +
+          find "$pkg" -type f \( -name '*.pyc' -o -name '*.ts' \) -delete
+
       - name: Run Bandit
-        run: bandit -ll -x libs -r . > "$RUNNER_TEMP/bandit.txt"
-      
+        run: |
+          root="$RUNNER_TEMP/zip"
+          rc=0
+          bandit -r "$root" -t "$BANDIT_TESTS" --quiet > "$RUNNER_TEMP/bandit.txt" 2>&1 || rc=$?
+          sed -i "s|$root/||g" "$RUNNER_TEMP/bandit.txt"
+          if [ "$rc" -ge 2 ]; then
+            echo "::error title=Bandit sie nie wykonal::$(grep -m1 ERROR "$RUNNER_TEMP/bandit.txt" | sed 's/.*ERROR[[:space:]]*//')"
+          fi
+          exit $rc
+
       - name: Create Bandit's report
         uses: actions/upload-artifact@v4
         if: always()
@@ -60,7 +113,11 @@ jobs:
 
       - name: Show report
         if: always()
-        run: cat "$RUNNER_TEMP/bandit.txt" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          # Pelny raport jest w artefakcie bandit-report
+          head -n 500 "$RUNNER_TEMP/bandit.txt" >> "$GITHUB_STEP_SUMMARY"
+          lines=$(wc -l < "$RUNNER_TEMP/bandit.txt")
+          [ "$lines" -le 500 ] || echo "... i jeszcze $((lines - 500)) linii w artefakcie bandit-report" >> "$GITHUB_STEP_SUMMARY"
 
   detect-secrets:
     runs-on: ubuntu-latest
@@ -74,15 +131,53 @@ jobs:
       - name: Install dependencies
         run: python -m pip install detect-secrets
 
+      - name: Prepare plugin files (like ZIP)
+        run: |
+          pkg="$RUNNER_TEMP/zip/$PLUGIN"
+          mkdir -p "$pkg"
+          for f in * .[!.]*; do
+            [ -e "$f" ] || continue
+            case " .git $EXCLUDE " in *" $f "*) continue ;; esac
+            cp -a "$f" "$pkg/"
+          done
+          find "$pkg" -name __pycache__ -type d -prune -exec rm -rf {} +
+          find "$pkg" -type f \( -name '*.pyc' -o -name '*.ts' \) -delete
+
       - name: Detect secrets
-        run: detect-secrets scan . > "$RUNNER_TEMP/secrets.txt"
-      
+        working-directory: ${{ runner.temp }}/zip/${{ env.PLUGIN }}
+        run: |
+          disabled=()
+          for p in $SECRETS_DISABLED_PLUGINS; do disabled+=(--disable-plugin "$p"); done
+          detect-secrets scan --all-files \
+            --exclude-files 'metadata\.txt' --exclude-files '\.secrets\.baseline' \
+            "${disabled[@]}" . > "$RUNNER_TEMP/secrets.json"
+          python - <<'PY' > "$RUNNER_TEMP/secrets.txt"
+          import json, os, sys
+          found = json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "secrets.json")))["results"]
+          known = set()
+          if os.path.isfile(".secrets.baseline"):
+              for f, items in json.load(open(".secrets.baseline")).get("results", {}).items():
+                  known.update((f, s["hashed_secret"]) for s in items)
+          new = []
+          for f, items in sorted(found.items()):
+              if f.endswith((".pyc", ".pyo", ".so", ".dll", ".exe")):  # jak strona
+                  continue
+              new += [(f, s) for s in items if (f, s["hashed_secret"]) not in known]
+          print(f"Znane w .secrets.baseline: {len(known)}, nowe: {len(new)}")
+          for f, s in new:
+              print(f"{f}:{s['line_number']}  {s['type']}")
+              print(f"::error file={f},line={s['line_number']}::{s['type']} - brak w .secrets.baseline", file=sys.stderr)
+          sys.exit(1 if new else 0)
+          PY
+
       - name: Create secrets report
         uses: actions/upload-artifact@v4
         if: always()
         with:
           name: secrets-report
-          path: ${{ runner.temp }}/secrets.txt
+          path: |
+            ${{ runner.temp }}/secrets.txt
+            ${{ runner.temp }}/secrets.json
 
       - name: Show report
         if: always()
